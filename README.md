@@ -67,7 +67,7 @@ This is Kneko Light. [Kneko for Firefox](https://github.com/balbuties/kneko-fire
 
 Kneko has no paid signature, so Windows may say "Windows protected your PC". **More info**, then **Run anyway** opens it. `SHA256SUMS.txt` on the [download page](https://github.com/balbuties/kneko/releases) lets you check that a file is the one built here.
 
-**Linux and macOS:** the [download page](https://github.com/balbuties/kneko/releases) has files for them too. They are built automatically and nobody has tried them by hand yet.
+**Linux:** the [download page](https://github.com/balbuties/kneko/releases) has files for it too. They are built automatically and nobody has tried them by hand yet. **macOS:** there is no file yet.
 
 Or [build it from source](#build-from-source).
 
