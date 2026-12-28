@@ -6,10 +6,10 @@
   A small, anime themed browser that is careful with your memory.
 </p>
 <p align="center">
-  1.0-b7.1 &bull; Mochi (Open Sea) &middot; MIT &middot; <a href="VERSIONING.md">Versioning</a> &middot; <a href="design.md">Design</a>
+  1.0-b7.2 &bull; Mochi (Open Sea) &middot; MIT &middot; <a href="VERSIONING.md">Versioning</a> &middot; <a href="design.md">Design</a>
 </p>
 <p align="center">
-  <a href="https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.1/kneko-v1.0.0-beta.7.1-windows-x64-setup.exe"><b>Download for Windows</b></a> &middot; <a href="https://github.com/balbuties/kneko/releases">All downloads</a>
+  <a href="https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.2/kneko-v1.0.0-beta.7.2-windows-x64-setup.exe"><b>Download for Windows</b></a> &middot; <a href="https://github.com/balbuties/kneko/releases">All downloads</a>
 </p>
 
 Kneko is an open-source desktop browser written in Rust (`tao` + `wry`, edition 2024). Instead of bundling Chromium, it uses the web engine already installed on your system (WebView2 on Windows, WebKitGTK 4.1 on Linux, WKWebView on macOS) behind a frameless interface made of plain embedded HTML, CSS, and JavaScript. The Windows release binary is about **5.9 MB** (`lto = "fat"`, stripped, no executable packer) with no Electron, Node.js, React, bundler, telemetry, or background update daemon.
@@ -26,7 +26,7 @@ This is Kneko Light. [Kneko for Firefox](https://github.com/balbuties/kneko-fire
 - **Local statistics (`kneko://stats`):** 100% local SQLite schema v4 dashboard (`Today`, `7d`, `30d`, `All`) with zero chart libraries, zero telemetry, live Rust RAM readout, blocked/visited domain breakdowns, daily activity, time-of-day distribution, and download stats. Private Browsing is never recorded.
 - **Native styled context menus:** rendered in the shared `overlay` view (zero extra WebViews) across tabs, tab groups, web pages, New Tab, and toolbar icons — right-click optional toolbar icons (Downloads, Private Window, Statistics, etc.) to hide or restore them directly from the bar or Settings.
 - **Public AdBlock lists (`src/adblock.rs`):** Peter Lowe's Ad and Tracking Server List, EasyList, EasyPrivacy, uBlock Origin Filters, EasyList Cookie, and Fanboy's Annoyances in 3 selectable sizes (**Compact**, **Standard**, **Full**). Lazy-loaded binary snapshots keep idle RAM at zero, read in the background and paired with a strict same-site first-party guard, domain-only cosmetic CSS, weekly `ETag`/`304` updates, custom rules, and per-site exceptions. On Linux and macOS, sets with more than 150,000 rules are split into several native lists, so none is ignored.
-- **Clean New Tab & deep customization:** a New Tab with a **pixel character in a ring of your bookmarks** (three to choose from, day and night, eyes that follow the pointer) or with only search and quick links, a **live New Tab preview** inside `Settings → New Tab page`, 10 curated pure-CSS themes plus **Custom Theme Studio** (live WCAG contrast check & JSON import/export), collapsible/resizable **Vertical Sidebar** (`Ctrl+B`), **Tab Groups** with drag-and-drop, **Split View** (`Ctrl+Alt+S`), **Tab Search** (`Ctrl+Shift+A`), **Tab Hover Cards**, **Energy Saver**, opt-in **Page Preloading** (off by default), and live `en` / `pt-BR` switching (**1,193 keys**, exact parity tested).
+- **Clean New Tab & deep customization:** a New Tab with a **pixel character in a ring of your bookmarks** (six to choose from, day and night, eyes that follow the pointer) or with only search and quick links, a **live New Tab preview** inside `Settings → New Tab page`, 10 curated pure-CSS themes plus **Custom Theme Studio** (live WCAG contrast check & JSON import/export), collapsible/resizable **Vertical Sidebar** (`Ctrl+B`), **Tab Groups** with drag-and-drop, **Split View** (`Ctrl+Alt+S`), **Tab Search** (`Ctrl+Shift+A`), **Tab Hover Cards**, **Energy Saver**, opt-in **Page Preloading** (off by default), and live `en` / `pt-BR` switching (**1,193 keys**, exact parity tested).
 - **Encrypted local vault & smart login popup (`src/vault.rs`, `src/autofill.rs`):** lazy AES-256-GCM vault (key sealed with DPAPI on Windows, kept in the system keyring on Linux, or in a `0600` file on macOS and where there is no keyring) for passwords, payment methods (never stores CVV), addresses, and documents, paired with a top-right save/update and 1-click autofill popup reusing the shared `overlay` view. Strict origin matching never downgrades HTTPS to HTTP; disabled in Private Browsing; CSV import/export and dedicated `kneko://passwords`.
 - **Reading view and notes (`src/reader.rs`):** <kbd>F9</kbd> shows only the article, with your text size, width and colours, and lets go of the heavy page. One click saves it as a Markdown note with its title, address and date. The page's own code never gets into the view or the note.
 - **Lite mode:** tabs sleep after 2 minutes, at most 5 stay awake and nothing is loaded ahead. Your own choices come back when you turn it off.
@@ -63,7 +63,7 @@ This is Kneko Light. [Kneko for Firefox](https://github.com/balbuties/kneko-fire
 
 ## Installation
 
-**Windows 10 and 11:** download [the installer](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.1/kneko-v1.0.0-beta.7.1-windows-x64-setup.exe) and open it. It needs no administrator rights. There is also [a ZIP file](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.1/kneko-v1.0.0-beta.7.1-windows-x64-portable.zip) that runs without installing: unpack it and open `kneko.exe`.
+**Windows 10 and 11:** download [the installer](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.2/kneko-v1.0.0-beta.7.2-windows-x64-setup.exe) and open it. It needs no administrator rights. There is also [a ZIP file](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.2/kneko-v1.0.0-beta.7.2-windows-x64-portable.zip) that runs without installing: unpack it and open `kneko.exe`.
 
 Kneko has no paid signature, so Windows may say "Windows protected your PC". **More info**, then **Run anyway** opens it. `SHA256SUMS.txt` on the [download page](https://github.com/balbuties/kneko/releases) lets you check that a file is the one built here.
 
@@ -260,7 +260,7 @@ cargo test
 
 ## Known limitations
 
-- **Beta status (`1.0-b7.1`):** Kneko is actively polished on the **Open Sea** channel; there are no installers yet, and a program that you build yourself has no commercial signature, so Windows SmartScreen or macOS Gatekeeper may show a warning.
+- **Beta status (`1.0-b7.2`):** Kneko is actively polished on the **Open Sea** channel; the installers have no paid signature, and a program that you build yourself has no commercial signature, so Windows SmartScreen or macOS Gatekeeper may show a warning.
 - **macOS & Linux verification:** macOS (`WKContentRuleListStore`) and Linux (`UserContentFilterStore`, `HardwareAccelerationPolicy::OnDemand`) builds pass cross-target `cargo clippy --all-targets -- -D warnings`, but interactive benchmarks and cold-start timings still need verification on physical macOS and Linux hardware (Linux was only measured on a virtual machine without a graphics card).
 - **WebView2 baseline floor:** on modern Windows, WebView2's multi-process baseline (`~102 MB` private at 0 tabs in the latest run) dominates total idle RAM even while the Rust browser process stays at `4.30 MB` idle (`5.37 MB` with 10 active tabs).
 - **Reading view:** formulas are shown as TeX text, not drawn. A home page or a video page has no article, or an odd one.
@@ -272,7 +272,7 @@ cargo test
 
 Kneko uses **Harbor** (Stable / *Latest*), **Open Sea** (Beta & RC / *Pre-release*), and future **Storm** (Nightly) channels with a codename for each line of versions, backed by SemVer 2.0.0. See [`VERSIONING.md`](VERSIONING.md).
 
-- **Current — `1.0-b7.1` (Mochi, `1.0.0-beta.7.1`, Open Sea):** French and Russian, search in Settings, page videos in screen recordings and optional SmartScreen on Windows, automatic updates, addresses completed as you type, every ad-block rule on Linux, build attestations, frameless chrome, multi-part Rust downloader & native Downloads popover, open-canvas `kneko://error` with on-demand diagnostics, local `kneko://stats`, native context menus with toolbar hide/restore, public AdBlock list tiers, live 2-column New Tab Mini-Preview, encrypted local vault & smart login popup, in-app uninstaller, Migration v3 with Undo, 10 themes, 4 colour sets with a day and a night version, 8 cats for the window icon + Custom Theme Studio, Vertical Sidebar, Tab Groups, Split View, and `en` / `pt-BR` / `fr` / `ru`.
+- **Current — `1.0-b7.2` (Mochi, `1.0.0-beta.7.2`, Open Sea):** French and Russian, search in Settings, page videos in screen recordings and optional SmartScreen on Windows, automatic updates, addresses completed as you type, every ad-block rule on Linux, build attestations, frameless chrome, multi-part Rust downloader & native Downloads popover, open-canvas `kneko://error` with on-demand diagnostics, local `kneko://stats`, native context menus with toolbar hide/restore, public AdBlock list tiers, live 2-column New Tab Mini-Preview, encrypted local vault & smart login popup, in-app uninstaller, Migration v3 with Undo, 10 themes, 4 colour sets with a day and a night version, 8 cats for the window icon + Custom Theme Studio, Vertical Sidebar, Tab Groups, Split View, and `en` / `pt-BR` / `fr` / `ru`.
 - **Next:** turning on updates.
 
 ## Contributing
@@ -281,4 +281,4 @@ Issues and pull requests are welcome. Before opening a PR, run `cargo clippy --a
 
 ## License
 
-Released under the [MIT License](LICENSE). Kneko is based on [Gunwale](https://github.com/Hansolox80/gunwale), also MIT, whose copyright line stays in that file. A few libraries and the public-suffix data are under the Mozilla Public License 2.0, and the driver interface of `linux_egl.c` comes from libglvnd: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Released under the [MIT License](LICENSE), except for the pictures in `assets/looks`: they are fan art, and the characters and artwork behind them belong to their creators. Kneko is based on [Gunwale](https://github.com/Hansolox80/gunwale), also MIT, whose copyright line stays in that file. A few libraries and the public-suffix data are under the Mozilla Public License 2.0, and the driver interface of `linux_egl.c` comes from libglvnd: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

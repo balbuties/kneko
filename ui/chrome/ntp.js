@@ -660,7 +660,7 @@
     return lastInfo && Array.isArray(lastInfo.looks) ? lastInfo.looks : [];
   }
 
-  // Nobody chosen, or a picture that is gone: the first of the person's own, else Cream.
+  // Nobody chosen, or a picture that is gone: the first picture, else Cream.
   function sceneOf(p) {
     var own = ownLooks();
     if (p.scene !== "auto" && p.scene.indexOf("own") !== 0) return p.scene;

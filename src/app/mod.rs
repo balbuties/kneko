@@ -504,7 +504,7 @@ pub struct Browser {
     /// Local New Tab scratchpad notes (loaded lazily only if enabled).
     notes_text: String,
     wallpaper_version: u64,
-    /// The person's own New Tab pictures, by slot.
+    /// The New Tab pictures, by slot.
     looks: Vec<(u8, crate::looks::Look)>,
     /// Cached detected browsers (empty until the user opens Migration).
     detected_browsers: Vec<DetectedBrowser>,

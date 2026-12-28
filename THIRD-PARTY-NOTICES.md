@@ -8,6 +8,13 @@ Gunwale Contributors. Both are under the [MIT License](LICENSE).
 they are under the Mozilla Public License 2.0, whose text is at
 <https://mozilla.org/MPL/2.0/>, except for the last two, which come with their own.
 
+## Pictures of characters (not under the MIT License)
+
+The pixel pictures in `assets/looks` ("Look 1", "Look 2" and "Look 3") are fan art, made for a hobby and
+not for money. The characters and the artwork they are based on belong to their creators, who have nothing
+to do with Kneko. The MIT License of this project does **not** cover these pictures. If one of them is
+yours and you want it credited or removed, please [open an issue](https://github.com/balbuties/kneko/issues).
+
 ## Libraries built into the program, unmodified
 
 The source code of each one, at the version used, can be downloaded from the page

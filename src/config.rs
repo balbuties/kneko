@@ -614,7 +614,7 @@ pub enum NtpLinkShape {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub enum NtpScene {
-    /// Nobody chosen yet: the first of the person's own pictures, else Cream.
+    /// Nobody chosen yet: the first of the pictures, else Cream.
     #[default]
     Auto,
     /// Nobody: the page with the quick links.
@@ -622,7 +622,7 @@ pub enum NtpScene {
     Cream,
     Mint,
     Night,
-    /// The person's own pictures (see `looks.rs`).
+    /// The pictures of the program, or the person's own in their places (see `looks.rs`).
     Own1,
     Own2,
     Own3,
