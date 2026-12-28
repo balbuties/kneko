@@ -12,7 +12,7 @@
   <a href="https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.1/kneko-v1.0.0-beta.7.1-windows-x64-setup.exe"><b>Download for Windows</b></a> &middot; <a href="https://github.com/balbuties/kneko/releases">All downloads</a>
 </p>
 
-Kneko is an open-source desktop browser written in Rust (`tao` + `wry`, edition 2024). Instead of bundling Chromium, it uses the web engine already installed on your system (WebView2 on Windows, WebKitGTK 4.1 on Linux, WKWebView on macOS) behind a frameless interface made of plain embedded HTML, CSS, and JavaScript. The Windows release binary is about **5.8 MB** (`lto = "fat"`, stripped, no executable packer) with no Electron, Node.js, React, bundler, telemetry, or background update daemon.
+Kneko is an open-source desktop browser written in Rust (`tao` + `wry`, edition 2024). Instead of bundling Chromium, it uses the web engine already installed on your system (WebView2 on Windows, WebKitGTK 4.1 on Linux, WKWebView on macOS) behind a frameless interface made of plain embedded HTML, CSS, and JavaScript. The Windows release binary is about **5.9 MB** (`lto = "fat"`, stripped, no executable packer) with no Electron, Node.js, React, bundler, telemetry, or background update daemon.
 
 ![New Tab](docs/screenshots/newtab.png)
 
