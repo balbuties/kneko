@@ -67,11 +67,9 @@ This is Kneko Light. [Kneko for Firefox](https://github.com/balbuties/kneko-fire
 
 Kneko has no paid signature, so Windows may say "Windows protected your PC". **More info**, then **Run anyway** opens it. `SHA256SUMS.txt` on the [download page](https://github.com/balbuties/kneko/releases) lets you check that a file is the one built here.
 
-**Linux:** the [download page](https://github.com/balbuties/kneko/releases) has files for it too. They are built automatically and nobody has tried them by hand yet. **macOS:** there is no file yet.
+Kneko is made for Windows only.
 
 Or [build it from source](#build-from-source).
-
-On Linux, MP4 video (H.264/AAC) needs a GStreamer codec package: `gstreamer1.0-libav` (Debian, Ubuntu) or `gstreamer1-plugin-libav` (Fedora). Without it, an MP4 address is downloaded instead of played.
 
 ### Updates
 
@@ -129,8 +127,6 @@ Kneko itself takes about 20 MB of that. The rest belongs to the web engine and t
 | OS | Requirement |
 |----|-------------|
 | Windows | Windows 10 or 11 with the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on Windows 11). |
-| Linux | WebKitGTK 4.1. Debian/Ubuntu: `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev`. Fedora: `sudo dnf install webkit2gtk4.1-devel gtk3-devel libsoup3-devel`. |
-| macOS | macOS 11 or newer (`WKWebView` is built in). |
 
 Requires [Rust](https://rustup.rs) 1.89 or newer.
 
@@ -261,7 +257,6 @@ cargo test
 ## Known limitations
 
 - **Beta status (`1.0-b7.4`):** Kneko is actively polished on the **Open Sea** channel; the installers have no paid signature, and a program that you build yourself has no commercial signature, so Windows SmartScreen or macOS Gatekeeper may show a warning.
-- **macOS & Linux verification:** macOS (`WKContentRuleListStore`) and Linux (`UserContentFilterStore`, `HardwareAccelerationPolicy::OnDemand`) builds pass cross-target `cargo clippy --all-targets -- -D warnings`, but interactive benchmarks and cold-start timings still need verification on physical macOS and Linux hardware (Linux was only measured on a virtual machine without a graphics card).
 - **WebView2 baseline floor:** on modern Windows, WebView2's multi-process baseline (`~102 MB` private at 0 tabs in the latest run) dominates total idle RAM even while the Rust browser process stays at `4.30 MB` idle (`5.37 MB` with 10 active tabs).
 - **Reading view:** formulas are shown as TeX text, not drawn. A home page or a video page has no article, or an odd one.
 - **Saved passwords:** showing, copying, editing and exporting them asks for your Windows PIN, face or finger. Without one of these set up, and on Linux and macOS, nothing asks. As in other browsers, a harmful program that runs under your own account could still read them.

@@ -50,9 +50,6 @@ The pictures of Reze and Sandrone are fan art, made for a hobby and not for mone
 
 `SHA256SUMS.txt` has the checksum of every file. Nothing has a commercial signature, so Windows SmartScreen or an antivirus may show a warning: **More info**, then **Run anyway** opens it.
 
-### Linux
-These files are built automatically. Nobody has tried them by hand yet. There may be no file for macOS.
-
 ---
 
 **License:** MIT · **Repository:** https://github.com/balbuties/kneko
