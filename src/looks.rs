@@ -141,7 +141,7 @@ mod tests {
         ] {
             fs::write(file(&dir, 1, "json"), bad).unwrap();
             assert!(own(&dir, 1).is_none(), "{bad}");
-            assert_eq!(load(&dir)[0].1.name, "Look 1", "{bad}");
+            assert_eq!(load(&dir)[0].1.name, "Reze", "{bad}");
         }
         fs::remove_dir_all(&dir).unwrap();
     }
@@ -150,9 +150,10 @@ mod tests {
     fn the_pictures_of_the_program_can_be_used() {
         let nowhere = Path::new("no such folder");
         let found = load(nowhere);
-        assert_eq!(found.iter().map(|(slot, _)| *slot).collect::<Vec<_>>(), [1, 2, 3]);
+        let names: Vec<_> = found.iter().map(|(slot, look)| (*slot, look.name.as_str())).collect();
+        assert_eq!(names, [(1, "Reze"), (2, "Reze 2"), (3, "Sandrone")]);
         for (slot, look) in found {
-            assert!(look.is_valid() && !look.name.is_empty(), "{slot}");
+            assert!(look.is_valid(), "{slot}");
             let sheet = picture(nowhere, slot).unwrap();
             assert!(sheet.starts_with(PNG_SIGNATURE) && sheet.len() as u64 <= MAX_PICTURE, "{slot}");
             // The portrait by day and by night, then 19 states of the changing part for each.

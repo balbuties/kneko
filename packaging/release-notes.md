@@ -1,15 +1,15 @@
-# Kneko 1.0-b7.2 — Mochi (Open Sea)
+# Kneko 1.0-b7.3 — Mochi (Open Sea)
 
-**Kneko 1.0-b7.2** brings three more characters to the New Tab page.
+**Kneko 1.0-b7.3** gives the new characters their names.
 
-> **Channel:** **Open Sea** (`Pre-release`) · **Codename:** **Mochi** · **Technical SemVer:** `1.0.0-beta.7.2`.
+> **Channel:** **Open Sea** (`Pre-release`) · **Codename:** **Mochi** · **Technical SemVer:** `1.0.0-beta.7.3`.
 
 ---
 
 ## Highlights
 
 ### Look
-- **Three new characters:** Look 1, Look 2 and Look 3 join Cream, Mint and Night. New people start with Look 1; whoever has chosen one keeps her.
+- **Six characters:** Reze, Reze 2, Sandrone, Cream, Mint and Night. In 1.0-b7.2 the first three were called Look 1, 2 and 3. New people start with Reze; whoever has chosen one keeps her.
 - **A pixel character on the New Tab page** in a ring of your bookmarks, by day or by night, with a light that follows the pointer. The Customize button in the corner has all of it.
 - **Four colour sets** (Sakura, Matcha, Ramune, Lavender) and eight cats for the window icon.
 
@@ -28,7 +28,7 @@
 
 Made from [Gunwale](https://github.com/Hansolox80/gunwale), copyright (c) 2026 The Gunwale Contributors, under the [MIT License](https://github.com/balbuties/kneko/blob/main/LICENSE).
 
-Look 1, Look 2 and Look 3 are fan art, made for a hobby and not for money. The characters and the artwork they are based on belong to their creators, and the MIT License doesn't cover them. [Tell us](https://github.com/balbuties/kneko/issues) if one is yours and you want it credited or removed.
+The pictures of Reze and Sandrone are fan art, made for a hobby and not for money. Reze is a character of the manga *Chainsaw Man* by Tatsuki Fujimoto, Sandrone one of the game *Genshin Impact* by HoYoverse. The characters and the artwork they are based on belong to their creators, and the MIT License doesn't cover them. [Tell us](https://github.com/balbuties/kneko/issues) if one is yours and you want it credited or removed.
 
 ---
 
@@ -39,9 +39,9 @@ Look 1, Look 2 and Look 3 are fan art, made for a hobby and not for money. The c
 
 | File | Description |
 |------|-------------|
-| `kneko-v1.0.0-beta.7.2-windows-x64-setup.exe` | **Installer (recommended)** — per-user by default (no admin required), optional Default Browser registration. |
-| `kneko-v1.0.0-beta.7.2-windows-x64-portable.zip` | Portable archive — extract anywhere and run `kneko.exe`. |
-| `kneko-v1.0.0-beta.7.2-windows-x64.exe` | Standalone release executable. |
+| `kneko-v1.0.0-beta.7.3-windows-x64-setup.exe` | **Installer (recommended)** — per-user by default (no admin required), optional Default Browser registration. |
+| `kneko-v1.0.0-beta.7.3-windows-x64-portable.zip` | Portable archive — extract anywhere and run `kneko.exe`. |
+| `kneko-v1.0.0-beta.7.3-windows-x64.exe` | Standalone release executable. |
 
 `SHA256SUMS.txt` has the checksum of every file. Nothing has a commercial signature, so Windows SmartScreen or an antivirus may show a warning: **More info**, then **Run anyway** opens it.
 
@@ -53,27 +53,27 @@ These files are built automatically. Nobody has tried them by hand yet. There ma
 **License:** MIT · **Repository:** https://github.com/balbuties/kneko
 
 <!-- pt-BR
-**Kneko 1.0-b7.2** traz mais três personagens para a página Nova guia.
+**Kneko 1.0-b7.3** dá nome às novas personagens.
 
-- **Três novas personagens:** Look 1, Look 2 e Look 3 se juntam a Cream, Mint e Night. Quem já escolheu uma continua com ela.
+- **Seis personagens:** Reze, Reze 2, Sandrone, Creme, Menta e Noite. Quem já escolheu uma continua com ela.
 - **Um navegador próprio:** o nome, o arquivo do programa e os endereços das páginas internas são novos, então ele pode ser instalado ao lado do navegador de onde veio.
 - **Um perfil separado:** favoritos, histórico, senhas e configurações ficam em uma pasta própria. Os dados de outro navegador só são lidos quando você os importa.
 - **Ainda sem busca de atualizações:** o navegador ainda não procura novas versões sozinho. Elas ficam na página de downloads.
 -->
 
 <!-- fr
-**Kneko 1.0-b7.2** apporte trois personnages de plus à la page Nouvel onglet.
+**Kneko 1.0-b7.3** donne leur nom aux nouveaux personnages.
 
-- **Trois nouveaux personnages :** Look 1, Look 2 et Look 3 rejoignent Cream, Mint et Night. Votre choix actuel ne change pas.
+- **Six personnages :** Reze, Reze 2, Sandrone, Crème, Menthe et Nuit. Votre choix actuel ne change pas.
 - **Un navigateur à part entière :** le nom, le fichier du programme et les adresses des pages internes sont nouveaux, il peut donc être installé à côté du navigateur dont il est issu.
 - **Un profil séparé :** les favoris, l’historique, les mots de passe et les paramètres ont leur propre dossier. Les données d’un autre navigateur ne sont lues que si vous les importez.
 - **Pas encore de recherche de mises à jour :** le navigateur ne cherche pas encore de nouvelle version tout seul. Elles seront sur la page de téléchargement.
 -->
 
 <!-- ru
-**Kneko 1.0-b7.2** добавляет ещё трёх персонажей на страницу новой вкладки.
+**Kneko 1.0-b7.3** даёт имена новым персонажам.
 
-- **Три новых персонажа:** Look 1, Look 2 и Look 3 присоединяются к Cream, Mint и Night. Ваш выбор сохраняется.
+- **Шесть персонажей:** Reze, Reze 2, Sandrone, Крем, Мята и Ночь. Ваш выбор сохраняется.
 - **Самостоятельный браузер:** имя, файл программы и адреса внутренних страниц новые, поэтому его можно установить рядом с браузером, из которого он сделан.
 - **Отдельный профиль:** закладки, история, пароли и настройки лежат в собственной папке. Данные другого браузера читаются, только когда вы их импортируете.
 - **Обновления пока не проверяются:** браузер пока не ищет новые версии сам. Они будут на странице загрузок.
