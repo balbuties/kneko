@@ -2682,6 +2682,9 @@ mod tests {
         assert_eq!(s.downloads(10).unwrap().len(), 1, "running downloads are kept");
     }
 
+    /// Only ends a test that hangs: a busy test machine needed more than 5 s to make the file.
+    const ANSWER_LIMIT: std::time::Duration = std::time::Duration::from_secs(60);
+
     #[test]
     fn worker_answers_queries_and_saves_files() {
         let dir = tempfile::tempdir().unwrap();
@@ -2698,7 +2701,7 @@ mod tests {
         let h = worker.handle.clone();
         h.send(Job::RecordVisit { url: "https://a.com/".into(), title: "A".into() });
         h.send(Job::Query { tag: 7, query: Query::History { text: String::new(), limit: 5, offset: 0 } });
-        let ev = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        let ev = rx.recv_timeout(ANSWER_LIMIT).unwrap();
         assert_eq!(ev.tag, 7);
         assert!(matches!(ev.answer, Answer::History { ref entries, .. } if entries.len() == 1));
         let file = dir.path().join("cfg").join("x.json");
@@ -3149,15 +3152,15 @@ mod tests {
             ..Default::default()
         }));
         h.send(Job::QueryStats { range: crate::stats::StatsRange::Today });
-        let ev1 = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        let ev1 = rx.recv_timeout(ANSWER_LIMIT).unwrap();
         assert!(matches!(ev1.answer, Answer::StatsLoaded(ref snap) if snap.ads_blocked == 12 && snap.page_visits == 3));
 
         h.send(Job::ResetStats);
-        let ev2 = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        let ev2 = rx.recv_timeout(ANSWER_LIMIT).unwrap();
         assert_eq!(ev2.answer, Answer::StatsReset);
 
         h.send(Job::Query { tag: 99, query: Query::Stats { range: crate::stats::StatsRange::All } });
-        let ev3 = rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        let ev3 = rx.recv_timeout(ANSWER_LIMIT).unwrap();
         assert_eq!(ev3.tag, 99);
         assert!(matches!(ev3.answer, Answer::StatsLoaded(ref snap) if snap.total_blocked == 0));
 
