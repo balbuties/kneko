@@ -1,0 +1,51 @@
+{
+    "label":  "baseline",
+    "date":  "2026-12-27 10:45:35",
+    "sites":  [
+                  "https://en.wikipedia.org/wiki/Coffee",
+                  "https://github.com/rust-lang/rust",
+                  "https://www.youtube.com/",
+                  "https://www.bbc.com/news",
+                  "https://www.nasa.gov/",
+                  "https://www.microsoft.com/en-us/windows",
+                  "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+                  "https://pubmed.ncbi.nlm.nih.gov/?term=sleep",
+                  "https://www.ansa.it/",
+                  "https://www.theguardian.com/international"
+              ],
+    "available_before_mb":  4622,
+    "available_after_close_mb":  5735,
+    "awake":  [
+                  {
+                      "processes":  21,
+                      "private_working_set_mb":  347.8,
+                      "commit_mb":  1582.1,
+                      "browser_itself_mb":  20,
+                      "system_available_mb":  3482,
+                      "seconds_after_last_tab":  30
+                  },
+                  {
+                      "processes":  21,
+                      "private_working_set_mb":  367.8,
+                      "commit_mb":  1593.7,
+                      "browser_itself_mb":  20,
+                      "system_available_mb":  4412,
+                      "seconds_after_last_tab":  90
+                  },
+                  {
+                      "processes":  21,
+                      "private_working_set_mb":  382.8,
+                      "commit_mb":  1571.3,
+                      "browser_itself_mb":  20,
+                      "system_available_mb":  4951,
+                      "seconds_after_last_tab":  180
+                  }
+              ],
+    "after_sleep_now":  {
+                            "processes":  9,
+                            "private_working_set_mb":  319.7,
+                            "commit_mb":  535.2,
+                            "browser_itself_mb":  19.5,
+                            "system_available_mb":  5308
+                        }
+}

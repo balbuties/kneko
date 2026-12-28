@@ -1,0 +1,381 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading 'v' (defaults to Cargo.toml version)"
+        required: false
+        default: ""
+
+# Only the job that publishes gets more than this.
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-windows:
+    name: Build Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-windows-x64
+
+      - name: Resolve release version
+        shell: pwsh
+        run: |
+          $ver = "${{ github.event.inputs.version }}"
+          if (-not $ver -and "${{ github.ref_type }}" -eq "tag") {
+            $ver = "${{ github.ref_name }}"
+          }
+          if (-not $ver) {
+            $match = Select-String -Path Cargo.toml -Pattern '^\s*version\s*=\s*"([^"]+)"' | Select-Object -First 1
+            $ver = $match.Matches[0].Groups[1].Value
+          }
+          $ver = $ver.TrimStart("v")
+          $viVer = ($ver -split '[-+]')[0] + ".0"
+          "VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "VI_VERSION=$viVer" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Release version: $ver (VIProductVersion: $viVer)"
+
+      - name: Build release binary
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Copy standalone binary
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item -LiteralPath target/x86_64-pc-windows-msvc/release/kneko.exe `
+            -Destination "dist/kneko-v$($env:VERSION)-windows-x64.exe" -Force
+
+      - name: Build portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          pwsh -NoProfile -File packaging/windows/make_portable.ps1 `
+            -Binary target/x86_64-pc-windows-msvc/release/kneko.exe `
+            -OutDir dist `
+            -Version "$env:VERSION" `
+            -Arch x64
+
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          $makensis = (Get-Command makensis -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+          if (-not $makensis) {
+            $candidate = "C:\Program Files (x86)\NSIS\makensis.exe"
+            if (-not (Test-Path -LiteralPath $candidate)) {
+              Write-Host "Installing NSIS via Chocolatey..."
+              choco install nsis -y --no-progress
+              if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+              }
+            }
+            $makensis = (Get-Command makensis -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source)
+            if (-not $makensis -and (Test-Path -LiteralPath $candidate)) {
+              $makensis = $candidate
+            }
+            if (-not $makensis) {
+              throw "makensis.exe not found after installing NSIS"
+            }
+          }
+          $binPath = (Resolve-Path target/x86_64-pc-windows-msvc/release/kneko.exe).Path
+          $distPath = (Resolve-Path dist).Path
+          $outFile = Join-Path $distPath "kneko-v$($env:VERSION)-windows-x64-setup.exe"
+          & $makensis `
+            "/DVERSION=$($env:VERSION)" `
+            "/DVI_VERSION=$($env:VI_VERSION)" `
+            "/DBINARY=$binPath" `
+            "/DOUTFILE=$outFile" `
+            packaging/windows/installer.nsi
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-windows-x64
+          path: dist/*
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libsoup-3.0-dev \
+            pkg-config \
+            dpkg-dev \
+            file
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-linux-x86_64
+
+      - name: Resolve release version
+        run: |
+          VER="${{ github.event.inputs.version }}"
+          if [[ -z "${VER}" && "${{ github.ref_type }}" == "tag" ]]; then
+            VER="${{ github.ref_name }}"
+          fi
+          if [[ -z "${VER}" ]]; then
+            VER="$(sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' Cargo.toml | head -n 1)"
+          fi
+          VER="${VER#v}"
+          echo "VERSION=${VER}" >> "${GITHUB_ENV}"
+          echo "Release version: ${VER}"
+
+      - name: Build release binary
+        run: cargo build --release --target x86_64-unknown-linux-gnu
+
+      - name: Package tar.gz archive and standalone binary
+        run: |
+          mkdir -p dist
+          install -m 0755 target/x86_64-unknown-linux-gnu/release/kneko "dist/kneko-v${VERSION}-linux-x86_64"
+          STAGE="dist-stage/kneko-v${VERSION}-linux-x86_64"
+          mkdir -p "${STAGE}"
+          install -m 0755 target/x86_64-unknown-linux-gnu/release/kneko "${STAGE}/kneko"
+          install -m 0644 LICENSE "${STAGE}/LICENSE"
+          install -m 0644 THIRD-PARTY-NOTICES.md "${STAGE}/THIRD-PARTY-NOTICES.md"
+          install -m 0644 README.md "${STAGE}/README.md"
+          install -m 0644 packaging/linux/kneko.desktop "${STAGE}/kneko.desktop"
+          install -m 0644 assets/icons/kneko-256.png "${STAGE}/kneko.png"
+          tar -C dist-stage -czf "dist/kneko-v${VERSION}-linux-x86_64.tar.gz" "kneko-v${VERSION}-linux-x86_64"
+          rm -rf dist-stage
+
+      - name: Package Debian (.deb)
+        run: |
+          bash packaging/linux/build_deb.sh \
+            --binary target/x86_64-unknown-linux-gnu/release/kneko \
+            --version "${VERSION}" \
+            --arch amd64 \
+            --out-dir dist
+
+      - name: Package AppImage
+        run: |
+          bash packaging/linux/build_appimage.sh \
+            --binary target/x86_64-unknown-linux-gnu/release/kneko \
+            --version "${VERSION}" \
+            --arch x86_64 \
+            --out-dir dist
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-linux-x86_64
+          path: dist/*
+          if-no-files-found: error
+
+  build-macos:
+    # One job for both architectures: hosted macOS runners are scarce, and a job
+    # that waits too long for one is cancelled, which blocks the release.
+    name: Build macOS (arm64 + x86_64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: release-macos
+
+      - name: Resolve release version
+        run: |
+          VER="${{ github.event.inputs.version }}"
+          if [[ -z "${VER}" && "${{ github.ref_type }}" == "tag" ]]; then
+            VER="${{ github.ref_name }}"
+          fi
+          if [[ -z "${VER}" ]]; then
+            VER="$(sed -nE 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' Cargo.toml | head -n 1)"
+          fi
+          VER="${VER#v}"
+          echo "VERSION=${VER}" >> "${GITHUB_ENV}"
+          echo "Release version: ${VER}"
+
+      - name: Build release binary (arm64)
+        run: cargo build --release --target aarch64-apple-darwin
+
+      - name: Build release binary (x86_64)
+        run: cargo build --release --target x86_64-apple-darwin
+
+      - name: Package macOS .app (.zip and .dmg)
+        run: |
+          package() {
+            bash packaging/macos/build_app.sh \
+              --binary "target/$1/release/kneko" \
+              --version "${VERSION}" \
+              --arch "$2" \
+              --out-dir "dist/$2" \
+              --dmg
+            # Upload archives (.zip / .dmg) rather than the loose .app bundle directory
+            rm -rf "dist/$2/Kneko.app"
+          }
+          package aarch64-apple-darwin arm64
+          package x86_64-apple-darwin x86_64
+
+      - name: Upload macOS artifacts (arm64)
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-macos-arm64
+          path: dist/arm64/*
+          if-no-files-found: error
+
+      - name: Upload macOS artifacts (x86_64)
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-macos-x86_64
+          path: dist/x86_64/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    # macOS is not waited for: its machines are often late. `release-macos` adds those files afterwards.
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          # Without the pattern, a macOS build that finished first would slip in.
+          pattern: artifacts-{windows,linux}-*
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-artifacts
+          sha256sum -- * | sort -k2 > /tmp/SHA256SUMS.txt
+          mv /tmp/SHA256SUMS.txt SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # Signed proof that this workflow built each file from this commit.
+      # To check one: gh attestation verify <file> --repo balbuties/kneko
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: release-artifacts/*
+
+      - name: Hand the checksums to the macOS job
+        uses: actions/upload-artifact@v4
+        with:
+          name: checksums
+          path: release-artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Upload consolidated artifacts (workflow_dispatch)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle
+          path: release-artifacts/*
+          if-no-files-found: error
+
+      # The first line of the file is the title; `cargo test` checks that the text is about this version.
+      - name: Read release notes
+        id: notes
+        run: |
+          echo "title=$(sed -n '1s/^# //p' packaging/release-notes.md)" >> "${GITHUB_OUTPUT}"
+          sed 1d packaging/release-notes.md > "${RUNNER_TEMP}/release-notes.md"
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ steps.notes.outputs.title }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: release-artifacts/*
+
+  # If the macOS build is cancelled for lack of a machine, "Re-run failed jobs" runs only it
+  # and this job: the files already published stay as they are.
+  release-macos:
+    name: Add macOS files to the release
+    needs: [release, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          pattern: artifacts-macos-*
+          merge-multiple: true
+
+      - name: Download the published checksums
+        uses: actions/download-artifact@v4
+        with:
+          name: checksums
+          path: published
+
+      - name: Add macOS to SHA256SUMS.txt
+        run: |
+          cd release-artifacts
+          { cat ../published/SHA256SUMS.txt; sha256sum -- *; } | sort -k2 > /tmp/SHA256SUMS.txt
+          mv /tmp/SHA256SUMS.txt SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: release-artifacts/*
+
+      - name: Upload consolidated artifacts (workflow_dispatch)
+        if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-macos
+          path: release-artifacts/*
+          if-no-files-found: error
+
+      # SHA256SUMS.txt is replaced; the Windows and Linux lines in it do not change.
+      - name: Upload to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" release-artifacts/* --clobber --repo "${GITHUB_REPOSITORY}"

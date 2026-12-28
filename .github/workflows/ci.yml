@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libsoup-3.0-dev \
+            pkg-config
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Cargo check (all targets)
+        run: cargo check --all-targets
+
+      - name: Cargo clippy (all targets)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Cargo test
+        run: cargo test
+
+      # What store.yml packs for the Microsoft Store.
+      - name: Clippy and test (Microsoft Store build)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cargo clippy --all-targets --features store -- -D warnings
+          cargo test --features store
+
+      # Opens a window with the engine of the system. Its result is for reading: it depends on
+      # the desktop and the engine version of the runner, so it does not decide the build.
+      - name: Engine checks (scroll bars, theme, clipboard, page menu)
+        if: runner.os != 'Linux'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: MB_ENGINE_TESTS=1 cargo test --test engine
+
+      - name: Verify every locale against en.json
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+
+          PLACEHOLDER = re.compile(r"\{[a-zA-Z0-9_]+\}|%s")
+
+          def no_repeated_keys(pairs):
+              keys = [k for k, _ in pairs]
+              repeated = sorted({k for k in keys if keys.count(k) > 1})
+              if repeated:
+                  raise ValueError(f"repeated keys: {repeated}")
+              return dict(pairs)
+
+          def flatten(obj, prefix=""):
+              out = {}
+              for k, v in obj.items():
+                  key = f"{prefix}.{k}" if prefix else k
+                  if isinstance(v, dict):
+                      out.update(flatten(v, key))
+                  elif isinstance(v, str):
+                      out[key] = v
+                  else:
+                      raise ValueError(f"{key} is not a text")
+              return out
+
+          def load(path):
+              return flatten(json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=no_repeated_keys))
+
+          folder = Path("ui/locales")
+          en = load(folder / "en.json")
+          files = sorted(folder.glob("*.json"))
+          errors = []
+          for path in files:
+              try:
+                  texts = load(path)
+              except (ValueError, AttributeError) as e:
+                  errors.append(f"{path.name}: {e}")
+                  continue
+              errors += [f"{path.name}: missing {k}" for k in sorted(set(en) - set(texts))]
+              errors += [f"{path.name}: extra {k}" for k in sorted(set(texts) - set(en))]
+              for key in sorted(set(en) & set(texts)):
+                  if not texts[key].strip():
+                      errors.append(f"{path.name}: empty {key}")
+                  want, got = (sorted(PLACEHOLDER.findall(t[key])) for t in (en, texts))
+                  if want != got:
+                      errors.append(f"{path.name}: placeholders of {key}: {got} instead of {want}")
+          if errors:
+              sys.exit("\n".join(errors))
+          print(f"{len(en)} keys match in: {', '.join(p.stem for p in files)}")
+          PY

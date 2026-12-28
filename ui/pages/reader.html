@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="/assets/cat-mark.svg">
+  <title></title>
+  <link rel="stylesheet" href="/shared/tokens.css">
+  <link rel="stylesheet" href="/shared/motion.css">
+  <link rel="stylesheet" href="/shared/pages.css">
+  <link rel="stylesheet" href="/reader.css">
+  <script src="/i18n.js"></script>
+  <script src="/shared/common.js"></script>
+  <script src="/reader.js" defer></script>
+</head>
+<body>
+  <header class="reader-bar" id="bar" hidden>
+    <button class="btn ghost" id="leave" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.8 3.5 5.3 8l4.5 4.5"/></svg>
+      <span data-i18n="reader.leave"></span>
+    </button>
+    <span class="reader-status" id="status" role="status"></span>
+    <button class="btn ghost" id="show-note" type="button" data-i18n="reader.showNote" hidden></button>
+    <button class="btn ghost" id="display" type="button" aria-expanded="false" aria-controls="panel" data-i18n="reader.display"></button>
+    <button class="btn primary" id="save" type="button" data-i18n="reader.save"></button>
+  </header>
+
+  <form class="reader-panel" id="panel" hidden>
+    <div class="reader-row">
+      <span data-i18n="reader.size"></span>
+      <div class="btn-row">
+        <button class="btn" id="smaller" type="button" data-i18n-title="reader.smaller">A−</button>
+        <button class="btn" id="larger" type="button" data-i18n-title="reader.larger">A+</button>
+      </div>
+    </div>
+    <div class="reader-row">
+      <span id="width-label" data-i18n="reader.width"></span>
+      <div class="segmented" id="width" role="radiogroup" aria-labelledby="width-label"></div>
+    </div>
+    <div class="reader-row">
+      <span id="tone-label" data-i18n="reader.tone"></span>
+      <div class="segmented" id="tone" role="radiogroup" aria-labelledby="tone-label"></div>
+    </div>
+    <label class="reader-row">
+      <span data-i18n="reader.pictures"></span>
+      <input class="check" id="pictures" type="checkbox">
+    </label>
+  </form>
+
+  <main class="reader" id="reader" hidden>
+    <p class="reader-from" id="from"></p>
+    <h1 id="title"></h1>
+    <p class="reader-from" id="byline"></p>
+    <p class="reader-cut" id="cut" data-i18n="reader.cut" hidden></p>
+    <article id="body"></article>
+  </main>
+
+  <main class="open-page" id="gone" hidden>
+    <h1 data-i18n="reader.goneTitle"></h1>
+    <p class="open-lead" data-i18n="reader.goneBody"></p>
+    <p class="open-url" id="gone-url"></p>
+    <div class="open-actions">
+      <button class="btn primary" id="gone-open" type="button" data-i18n="reader.goneOpen"></button>
+    </div>
+  </main>
+</body>
+</html>
