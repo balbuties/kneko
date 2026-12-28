@@ -29,6 +29,7 @@
     address: $("address"),
     security: $("security"),
     zoom: $("zoom"),
+    engines: [$("engine"), $("ntp-engine")],
     blockedPopup: $("blocked-popup"),
     reader: $("reader"),
     notice: $("notice"),
@@ -571,6 +572,7 @@
     setTip(els.security, secTitle);
 
     // Zoom badge.
+    renderEngine(state);
     els.zoom.hidden = state.zoom == null;
     if (state.zoom != null) {
       var zoomText = MB.percent(state.zoom);
@@ -1472,6 +1474,29 @@
   els.settings.addEventListener("click", function () { MB.send({ cmd: "openSettings" }); });
   els.sleep.addEventListener("click", function () { MB.send({ cmd: "sleepInactiveTabs" }); });
   els.zoom.addEventListener("click", function () { MB.send({ cmd: "zoomReset" }); });
+
+  // The search engine: its picture in both search bars, and the menu that changes it.
+  els.engines.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var box = b.getBoundingClientRect();
+      MB.send({ cmd: "toolbarContextMenu", button: "searchEngine", x: box.left, y: box.bottom + 4 });
+    });
+  });
+
+  function renderEngine(state) {
+    var tip = MB.t("chrome.changeEngine") + " (" + state.engineName + ")";
+    var mark = "#engine-" + state.engine;
+    if (state.engine === "yandex") mark = "#ql-yandex";
+    else if (!document.querySelector(mark)) mark = "#engine-other";
+    els.engines.forEach(function (b) {
+      b.hidden = false;
+      setTip(b, tip);
+      b.setAttribute("aria-label", tip);
+      if (b.dataset.mark === mark) return;
+      b.dataset.mark = mark;
+      b.querySelector("use").setAttribute("href", mark);
+    });
+  }
   els.reader.addEventListener("click", function () { MB.send({ cmd: "toggleReader" }); });
   els.blockedPopup.addEventListener("click", function () { MB.send({ cmd: "openBlockedPopup" }); });
   els.updateOpen.addEventListener("click", function () { MB.send({ cmd: "showUpdate" }); });

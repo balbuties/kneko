@@ -14,7 +14,7 @@
 </head>
 <body>
   <!-- build.rs puts the cat mark and the icons of the default links here. -->
-  <svg hidden aria-hidden="true"><!-- marks --></svg>
+  <svg hidden aria-hidden="true"><symbol id="engine-other" viewBox="0 0 16 16"><path d="M7.2 3a4.2 4.2 0 1 0 0 8.400 4.200 4.200 0 0 0 0-8.400Zm3.200 7.400 3 3" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/></symbol><!-- marks --></svg>
   <div id="top">
     <header id="bar">
       <div class="row" id="tab-row">
@@ -89,6 +89,10 @@
         </div>
         <div class="spacer tool-spacer" id="tool-spacer-left"></div>
         <form id="omnibox" autocomplete="off">
+          <button type="button" id="engine" class="omni-btn" aria-haspopup="menu" hidden>
+            <svg class="engine-logo" aria-hidden="true"><use/></svg>
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>
+          </button>
           <span id="security" class="security" data-state="none">
             <svg class="icon sec-lock" viewBox="0 0 16 16"><rect x="4" y="7.2" width="8" height="6" rx="1.4"/><path d="M5.8 7.2V5.6a2.2 2.2 0 0 1 4.4 0v1.6"/></svg>
             <svg class="icon sec-warn" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5.2v3.3M8 10.8v.01"/></svg>
@@ -162,6 +166,10 @@
       </div>
       <form class="search" id="ntp-search" autocomplete="off">
         <svg class="icon search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.2"/><path d="m10.4 10.4 3 3"/></svg>
+        <button type="button" id="ntp-engine" class="ntp-engine" aria-haspopup="menu" hidden>
+          <svg class="engine-logo" aria-hidden="true"><use/></svg>
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg>
+        </button>
         <input id="ntp-query" type="text" data-address maxlength="16384" spellcheck="false" data-i18n-placeholder="newtab.searchPlaceholder">
         <button type="button" id="ntp-clear" class="ntp-clear" data-i18n-title="newtab.clearSearch" hidden>
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7"/></svg>

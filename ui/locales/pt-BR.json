@@ -13,6 +13,7 @@
     "home": "Página inicial",
     "settings": "Configurações",
     "addressPlaceholder": "Pesquisar ou digitar endereço",
+    "changeEngine": "Mudar o buscador",
     "secure": "A conexão é segura",
     "insecure": "A conexão não é segura",
     "internal": "Página do {app}",
@@ -295,6 +296,8 @@
       "colorDark": "Escuro",
       "colorLight": "Claro",
       "colorSystem": "Seguir sistema",
+      "darkSites": "Sites escuros",
+      "darkSitesHint": "Com o navegador escuro, as páginas que continuam brancas também escurecem. Para manter um site claro, abra o escudo na barra de endereço.",
       "hoverExpandSidebar": "Expandir a barra lateral ao passar o mouse",
       "hoverExpandSidebarHint": "Mantém a lista de abas estreita até você passar o mouse sobre ela.",
       "tabSearchBtn": "Pesquisa de abas",
@@ -410,6 +413,7 @@
       "engines": {
         "duckDuckGo": "DuckDuckGo",
         "google": "Google",
+        "yandex": "Yandex",
         "brave": "Brave Search",
         "startpage": "Startpage",
         "custom": "Personalizado…"
@@ -873,6 +877,7 @@
     "shieldAllowFingerprint": "Impressão digital do dispositivo",
     "shieldAllowWebgl": "Gráficos WebGL",
     "shieldAllowHttp": "Conexões sem HTTPS",
+    "shieldDark": "Página escura neste site",
     "shieldActiveProtections": "Também ativo aqui: {list}.",
     "shieldTagFingerprint": "proteção contra impressão digital",
     "shieldTagWebgl": "bloqueio de WebGL",
@@ -915,6 +920,7 @@
     "engines": {
       "duckDuckGo": "DuckDuckGo",
       "google": "Google",
+      "yandex": "Yandex",
       "brave": "Brave Search",
       "startpage": "Startpage"
     },

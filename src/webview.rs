@@ -153,6 +153,8 @@ struct TabView {
     /// Whether the engine draws it, and where: asking again costs a call to another process.
     shown: Cell<bool>,
     bounds: Cell<Rect>,
+    /// Whether the engine darkens its pages.
+    darkened: Cell<bool>,
 }
 
 /// Move a view that is not already there.
@@ -516,6 +518,19 @@ impl Views {
         platform::set_page_theme(&self.chrome, colors.dark);
     }
 
+    pub fn is_dark(&self) -> bool {
+        self.dark_theme
+    }
+
+    /// Let the engine darken the pages of a tab, or not.
+    pub fn set_darkened(&self, id: TabId, on: bool) {
+        if let Some(t) = self.tabs.get(&id)
+            && t.darkened.replace(on) != on
+        {
+            platform::darken_page(&t.view, on);
+        }
+    }
+
     /// Interface text in the language in use at the time of the call.
     pub fn text(&self) -> Rc<dyn Fn(&str) -> String> {
         let language = Arc::clone(&self.language);
@@ -779,7 +794,7 @@ impl Views {
         }
         self.tabs.insert(
             id,
-            TabView { view, token, kind, loads, shown: Cell::new(visible), bounds: Cell::new(bounds) },
+            TabView { view, token, kind, loads, shown: Cell::new(visible), bounds: Cell::new(bounds), darkened: Cell::new(false) },
         );
         if let Some(o) = &mut self.overlay {
             o.covered = true;

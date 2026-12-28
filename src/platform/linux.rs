@@ -395,6 +395,9 @@ pub fn set_default_background(view: &WebView, rgba: (u8, u8, u8, u8)) {
 /// Pages follow the GTK setting of [`apply_window_theme`].
 pub fn set_page_theme(_view: &WebView, _dark: bool) {}
 
+/// See `CAN_DARKEN`.
+pub fn darken_page(_view: &WebView, _on: bool) {}
+
 /// Give the window its picture. Wayland shows the one of the `.desktop` file instead.
 pub fn set_window_icon(window: &Window, draw: &dyn Fn(u32) -> Option<tao::window::Icon>) {
     window.set_window_icon(draw(48));

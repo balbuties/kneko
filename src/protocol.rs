@@ -300,7 +300,7 @@ pub(crate) const CATS_PNG: &[u8] = include_bytes!("../assets/icons/cats.png");
 const QL_WIKIPEDIA_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/wikipedia.svg");
 const QL_GITHUB_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/github.svg");
 const QL_YOUTUBE_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/youtube.svg");
-const QL_HACKERNEWS_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/hackernews.svg");
+const QL_YANDEX_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/yandex.svg");
 
 fn static_asset(path: &str) -> Option<(&'static [u8], &'static str, bool)> {
     match path {
@@ -310,7 +310,7 @@ fn static_asset(path: &str) -> Option<(&'static [u8], &'static str, bool)> {
         "/assets/ql/wikipedia.svg" | "/ql/wikipedia.svg" => Some((QL_WIKIPEDIA_SVG, SVG, true)),
         "/assets/ql/github.svg" | "/ql/github.svg" => Some((QL_GITHUB_SVG, SVG, true)),
         "/assets/ql/youtube.svg" | "/ql/youtube.svg" => Some((QL_YOUTUBE_SVG, SVG, true)),
-        "/assets/ql/hackernews.svg" | "/ql/hackernews.svg" => Some((QL_HACKERNEWS_SVG, SVG, true)),
+        "/assets/ql/yandex.svg" | "/ql/yandex.svg" => Some((QL_YANDEX_SVG, SVG, true)),
         _ => None,
     }
 }
@@ -638,7 +638,7 @@ mod tests {
             load_url_for("chrome", "/assets/ql/wikipedia.svg"),
             load_url_for("chrome", "/assets/ql/github.svg"),
             load_url_for("chrome", "/assets/ql/youtube.svg"),
-            load_url_for("chrome", "/assets/ql/hackernews.svg"),
+            load_url_for("chrome", "/assets/ql/yandex.svg"),
         ] {
             let res = get(&url);
             assert_eq!(res.status(), StatusCode::OK, "{url}");

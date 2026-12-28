@@ -3,12 +3,12 @@
 
 use serde::Serialize;
 
-use super::{Browser, is_new_tab, is_web};
+use super::{Browser, is_new_tab, is_web, search_engine_display_name};
 use crate::branding;
 use crate::config::{NewTabPrefs, NtpScene, QuickLink, Theme};
 use crate::energy::PowerStatus;
 use crate::looks::Look;
-use crate::navigation::{self, Security};
+use crate::navigation::{self, SearchEngine, Security};
 use crate::protocol;
 use crate::storage::{Bookmark, DownloadState};
 use crate::tabs::{SplitView, TabGroup, TabGroupId, TabId, TabState, cut};
@@ -114,6 +114,9 @@ struct ChromeState<'a> {
     url: &'a str,
     /// What was left half-written in the active tab.
     omnibox_draft: Option<&'a str>,
+    /// The search engine in use and its name, for the button in the search bars.
+    engine: SearchEngine,
+    engine_name: String,
     search_draft: Option<&'a str>,
     security: Security,
     loading: bool,
@@ -280,6 +283,8 @@ impl Browser {
             active_id: self.tabs.active_id(),
             url: cut(url, navigation::SHOWN_URL_LIMIT),
             omnibox_draft: active.and_then(|t| t.omnibox_draft.as_deref()),
+            engine: self.config.search.engine,
+            engine_name: search_engine_display_name(self.config.search.engine, &self.config.language),
             search_draft: active.and_then(|t| t.search_draft.as_deref()),
             security: match self.tabs.active_id() {
                 // Nothing was loaded from the address, so there is no secure connection.

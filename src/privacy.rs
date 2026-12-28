@@ -39,12 +39,18 @@ pub struct SiteException {
     pub allow_fingerprinting: bool,
     pub allow_webgl: bool,
     pub allow_http: bool,
+    /// Not darkened in a dark theme.
+    pub keep_light: bool,
 }
 
 impl SiteException {
     /// True when no override is set (entry can be pruned from config).
     pub fn is_empty(&self) -> bool {
-        !self.pause_adblock && !self.allow_fingerprinting && !self.allow_webgl && !self.allow_http
+        !self.pause_adblock
+            && !self.allow_fingerprinting
+            && !self.allow_webgl
+            && !self.allow_http
+            && !self.keep_light
     }
 }
 
@@ -229,6 +235,7 @@ impl PrivacySettings {
             entry.allow_fingerprinting |= ex.allow_fingerprinting;
             entry.allow_webgl |= ex.allow_webgl;
             entry.allow_http |= ex.allow_http;
+            entry.keep_light |= ex.keep_light;
         }
 
         let raw_paused = std::mem::take(&mut self.paused_sites);
@@ -381,6 +388,7 @@ fn lookup_exception(exceptions: &BTreeMap<String, SiteException>, normalized_hos
             merged.allow_fingerprinting |= ex.allow_fingerprinting;
             merged.allow_webgl |= ex.allow_webgl;
             merged.allow_http |= ex.allow_http;
+            merged.keep_light |= ex.keep_light;
         }
     }
     merged
@@ -838,6 +846,17 @@ mod tests {
         assert!(!relaxed_gl.contains("/webgl/i"));
         assert!(!relaxed_gl.contains("OffscreenCanvas"));
         assert!(relaxed_gl.contains("0x9245"));
+    }
+
+    #[test]
+    fn a_site_kept_light_is_remembered() {
+        let mut s = PrivacySettings::default();
+        s.set_site_exception("www.shop.example", SiteException { keep_light: true, ..Default::default() });
+        s.sanitize();
+        assert!(s.exception_for("shop.example").keep_light);
+        assert!(!s.exception_for("shop.example").pause_adblock && s.paused_sites.is_empty());
+        s.set_site_exception("shop.example", SiteException::default());
+        assert!(s.site_exceptions.is_empty());
     }
 
     #[test]

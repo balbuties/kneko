@@ -583,6 +583,10 @@ pub enum IpcMessage {
         #[serde(default)]
         allow_http: Option<bool>,
     },
+    /// Shield popover: darken the active tab's site or leave it light.
+    SetSiteDark {
+        dark: bool,
+    },
     /// Shield popover one-click button: pause protections on site & reload.
     ReloadWithoutProtections,
     // --- keyboard shortcuts (any sender; websites need the token) ----------
@@ -1066,6 +1070,7 @@ pub fn is_allowed(cap: Capability, msg: &IpcMessage) -> bool {
                 | M::RemoveBookmark { .. }
                 | M::SetSitePaused { .. }
                 | M::SetSiteException { .. }
+                | M::SetSiteDark { .. }
                 | M::ReloadWithoutProtections
                 | M::OpenDownload { .. }
                 | M::ShowDownload { .. }
@@ -1401,6 +1406,7 @@ mod tests {
             r#"{"cmd":"openUpdateRelease"}"#,
             r#"{"cmd":"dismissUpdate","version":"9.9.9"}"#,
             r#"{"cmd":"setSiteException","allowFingerprinting":true,"allowWebgl":true,"allowHttp":true}"#,
+            r#"{"cmd":"setSiteDark","dark":false}"#,
             r#"{"cmd":"deleteAllBookmarks","confirm":"DELETE"}"#,
             r#"{"cmd":"factoryReset","confirm":"RESET"}"#,
             r#"{"cmd":"detectBrowsers"}"#,

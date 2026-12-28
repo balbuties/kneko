@@ -435,7 +435,8 @@
       if (on[p[0]] && !except[p[1]]) m.active.push(MB.t(p[2]));
       if (m.host && p[1] && (on[p[0]] || except[p[1]])) m.fields.push(p[1]);
     });
-    m.key = [m.state, m.host, m.fields.join()].join("|");
+    m.dark = typeof content.dark === "boolean" ? content.dark : null;
+    m.key = [m.state, m.host, m.fields.join(), m.dark !== null].join("|");
     return m;
   }
 
@@ -490,6 +491,16 @@
     body.appendChild(refs.also);
     panel.append(head(icon("shield"), MB.t("overlay.shieldTitle")), body);
 
+    if (m.dark !== null) {
+      var look = el("div", "section");
+      var dark = el("label", "switch-row", MB.t("overlay.shieldDark"));
+      refs.dark = el("input", "switch");
+      refs.dark.type = "checkbox";
+      refs.dark.addEventListener("change", function () { MB.send({ cmd: "setSiteDark", dark: refs.dark.checked }); });
+      dark.appendChild(refs.dark);
+      look.appendChild(dark);
+      panel.appendChild(look);
+    }
     if (m.fields.length) {
       var section = el("div", "section");
       section.appendChild(el("h3", "section-title", MB.t("overlay.shieldPrivacyGroup")));
@@ -527,6 +538,7 @@
       setText(refs.counts.hidden, number(content.blockedCosmetic));
       setText(refs.counts.session, number(content.blockedTotal));
     }
+    if (refs.dark) refs.dark.checked = m.dark;
     refs.toggles.forEach(function (t) { t.input.checked = !!m.except[t.field]; });
     return true;
   }
@@ -979,6 +991,12 @@
 
   function menuIcon(item) {
     var slot = el("span", "menu-icon");
+    if (item.mark) {
+      var logo = document.createElementNS(SVG_NS, "svg");
+      logo.appendChild(document.createElementNS(SVG_NS, "use")).setAttribute("href", "#" + item.mark);
+      slot.appendChild(logo);
+      return slot;
+    }
     var name = ICONS[item.icon] ? item.icon : ACTION_ICONS[item.action];
     if (item.color) slot.appendChild(colorDot(item.color));
     else if (!name && item.submenu && item.submenu[0]) name = item.submenu[0].action === "groupColor" ? "palette" : "folder";

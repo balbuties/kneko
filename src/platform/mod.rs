@@ -131,6 +131,9 @@ compile_error!("This browser currently supports Windows, Linux and macOS only.")
 /// belongs to the engine's process: there a script in each page tells (`webview::used_script`).
 pub const SEES_INPUT: bool = cfg!(not(target_os = "windows"));
 
+/// Whether the engine can darken a page that has no dark design of its own.
+pub const CAN_DARKEN: bool = cfg!(target_os = "windows");
+
 static LAST_INPUT: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
 
 /// The last click, key or scrolling in a window of this program, where [`SEES_INPUT`].
@@ -252,6 +255,8 @@ pub enum TabSignal {
     /// The engine asks for a page, or still waits for it after the end of the one before. The page
     /// on screen stays until the answer comes. (WKWebView does not tell.)
     LoadStarted(LoadId),
+    /// The page is read, its pictures may still be on their way. Only where [`CAN_DARKEN`].
+    PageRead,
     /// A page was still loading when another navigation replaced it. The next
     /// "finished" event is about that page, although it carries the new address.
     LoadReplaced,

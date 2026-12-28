@@ -442,6 +442,8 @@ pub struct Appearance {
     pub theme: Theme,
     pub app_icon: AppIcon,
     pub color_mode: ColorMode,
+    /// In a dark theme, websites that stay white are darkened (where the engine can).
+    pub dark_sites: bool,
     pub custom_theme: CustomTheme,
     pub accent_color: String,
     pub corner_style: CornerStyle,
@@ -485,6 +487,7 @@ impl Default for Appearance {
             theme: Theme::default(),
             app_icon: AppIcon::default(),
             color_mode: ColorMode::default(),
+            dark_sites: true,
             custom_theme: CustomTheme::default(),
             accent_color: DEFAULT_ACCENT.to_string(),
             corner_style: CornerStyle::default(),
@@ -980,7 +983,7 @@ fn default_quick_links() -> Vec<QuickLink> {
         ("Wikipedia", "https://www.wikipedia.org/"),
         ("GitHub", "https://github.com/"),
         ("YouTube", "https://www.youtube.com/"),
-        ("Hacker News", "https://news.ycombinator.com/"),
+        ("Yandex", "https://yandex.com/"),
     ]
     .into_iter()
     .map(|(t, u)| QuickLink { title: t.to_string(), url: u.to_string() })
@@ -1006,6 +1009,13 @@ impl Config {
     /// Repair values that came from disk or from the settings page so the rest
     /// of the app can trust them.
     pub fn sanitize(&mut self) {
+        // The first versions had another fourth link. Only an untouched set is brought up to date.
+        if let [first @ .., last] = self.quick_links.as_mut_slice()
+            && last.url == "https://news.ycombinator.com/"
+            && first == &default_quick_links()[..3]
+        {
+            *last = default_quick_links().remove(3);
+        }
         self.version = CONFIG_VERSION;
         self.updates.sanitize(branding::APP_VERSION);
         if self.appearance.theme != Theme::CleanLight {
@@ -1415,6 +1425,18 @@ mod tests {
         assert_eq!(chosen.new_tab.scene, NtpScene::Cream);
         let own: NewTabPrefs = serde_json::from_str(r#"{"scene":"own2","sceneMode":"night","sceneLight":true}"#).unwrap();
         assert_eq!((own.scene, own.scene_mode, own.scene_light), (NtpScene::Own2, NtpSceneMode::Night, true));
+    }
+
+    #[test]
+    fn only_the_untouched_old_links_are_brought_up_to_date() {
+        let old = QuickLink { title: "Hacker News".into(), url: "https://news.ycombinator.com/".into() };
+        let mut c = Config::default();
+        c.quick_links[3] = old.clone();
+        c.sanitize();
+        assert_eq!(c.quick_links, default_quick_links());
+        c.quick_links = vec![old.clone()];
+        c.sanitize();
+        assert_eq!(c.quick_links, vec![old]);
     }
 
     #[test]

@@ -28,7 +28,7 @@ use tao::window::{Icon, Window, WindowBuilder};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     AcceleratorKeyPressedEventHandler, BytesReceivedChangedEventHandler, CallDevToolsProtocolMethodCompletedHandler, ClearBrowsingDataCompletedHandler, ContentLoadingEventHandler,
-    ContextMenuRequestedEventHandler, DownloadStartingEventHandler, ExecuteScriptCompletedHandler, FocusChangedEventHandler, GetCookiesCompletedHandler,
+    ContextMenuRequestedEventHandler, DOMContentLoadedEventHandler, DownloadStartingEventHandler, ExecuteScriptCompletedHandler, FocusChangedEventHandler, GetCookiesCompletedHandler,
     IsDocumentPlayingAudioChangedEventHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler,
     NewWindowRequestedEventHandler, PermissionRequestedEventHandler, StateChangedEventHandler, TrySuspendCompletedHandler,
     WebResourceRequestedEventHandler, WebResourceResponseReceivedEventHandler, WindowCloseRequestedEventHandler,
@@ -963,6 +963,18 @@ pub fn run_quietly(view: &WebView, js: &str, answer: impl FnOnce(String) + 'stat
     }));
     // SAFETY: called on the thread of the view, with texts that live until the call returns.
     unsafe { view.webview().CallDevToolsProtocolMethod(w!("Runtime.evaluate"), &HSTRING::from(ask), &done).is_ok() }
+}
+
+/// Chromium's own dark mode for pages, for this view only. It stays on for the next pages of the view.
+/// Pages that say that they have dark colours are left alone, and pictures keep theirs.
+pub fn darken_page(view: &WebView, on: bool) {
+    // Without `enabled` the override goes away.
+    let ask = if on { w!(r#"{"enabled":true}"#) } else { w!("{}") };
+    let done = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(|_, _| Ok(())));
+    // SAFETY: called on the thread of the view, with texts that live until the call returns.
+    if let Err(e) = unsafe { view.webview().CallDevToolsProtocolMethod(w!("Emulation.setAutoDarkModeOverride"), ask, &done) } {
+        tracing::debug!("could not change the dark mode of a page: {e}");
+    }
 }
 
 /// WebView2 has no editing commands: the page's script runs them.
@@ -2269,6 +2281,14 @@ fn attach(
         // Detect binary / attachment document responses BEFORE NavigationCompleted
         // fires CONNECTION_ABORTED during WebView2's navigation-to-download conversion.
         if let Ok(w2) = webview.cast::<ICoreWebView2_2>() {
+            let signal = Rc::clone(&hooks.signal);
+            w2.add_DOMContentLoaded(
+                &DOMContentLoadedEventHandler::create(Box::new(move |_, _| {
+                    signal(TabSignal::PageRead);
+                    Ok(())
+                })),
+                &mut token,
+            )?;
             let recent_doc_urls_resp = Rc::clone(&recent_doc_urls);
             let recent_downloads_resp = Rc::clone(&recent_downloads);
             if let Err(e) = w2.add_WebResourceResponseReceived(

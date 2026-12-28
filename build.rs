@@ -226,7 +226,9 @@ mod asset_minify {
         ("ql-wikipedia", "assets/icons/quicklinks/wikipedia.svg"),
         ("ql-github", "assets/icons/quicklinks/github.svg"),
         ("ql-youtube", "assets/icons/quicklinks/youtube.svg"),
-        ("ql-hackernews", "assets/icons/quicklinks/hackernews.svg"),
+        ("ql-yandex", "assets/icons/quicklinks/yandex.svg"),
+        ("engine-google", "assets/icons/engines/google.svg"),
+        ("engine-duckDuckGo", "assets/icons/engines/duckduckgo.svg"),
     ];
 
     /// Put the files of [`MARKS`] in place of the comment `<!-- marks -->`, as symbols for `<use>`.

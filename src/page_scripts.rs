@@ -138,6 +138,17 @@ pub fn parse_find(json: &str) -> Option<FindResult> {
     serde_json::from_str(json).ok()
 }
 
+/// Is the page dark by itself? `true`, `false` or `null` (nothing to see yet). Goes by the colour of
+/// the page, else by what is under 25 points of the window; the engine's darkening doesn't change what
+/// it reads. Wikipedia has a dark design but starts with the light one: whoever chose none there gets
+/// the one that follows the browser. Asked only while websites are darkened.
+pub const OWN_DARK: &str = r#"(function(){function l(c){var m=/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(c);return!m||(m[4]!==undefined&&m[4]<.5)?-1:(m[1]*299+m[2]*587+m[3]*114)/1000}
+var d=document,r=d.documentElement,b=d.body;if(!b)return null;var h=r.classList,w='skin-theme-clientpref-';
+if(/\.wiki[a-z]+\.org$/.test(location.hostname)&&h.contains(w+'day')&&d.cookie.indexOf(w)<0)h.replace(w+'day',w+'os');
+var v=l(getComputedStyle(r).backgroundColor);if(v<0)v=l(getComputedStyle(b).backgroundColor);if(v>=0)return v<110;
+if(/dark/.test(getComputedStyle(r).colorScheme)&&matchMedia('(prefers-color-scheme: dark)').matches)return true;
+var n=0,k=0;for(var i=1;i<6;i++)for(var j=1;j<6;j++){var e=d.elementFromPoint(innerWidth*i/6,innerHeight*j/6),x=-1;while(e&&(x=l(getComputedStyle(e).backgroundColor))<0)e=e.parentElement;n++;if(x>=0&&x<110)k++}return k*2>n})()"#;
+
 /// Run just before a tab sleeps: scroll position, whether any media element is audibly playing
 /// (fallback for engines without audio events), and whether a person left something there that would
 /// be lost: text in a field or an editor, a tick, a chosen file. Search boxes and passwords don't

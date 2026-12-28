@@ -1823,6 +1823,57 @@ button.pill:hover {
   color: var(--text-tertiary);
 }
 
+.search:has(> .ntp-engine:not([hidden])) {
+  padding-left: 7px;
+}
+
+.search:has(> .ntp-engine:not([hidden])) .search-icon {
+  display: none;
+}
+
+.ntp-engine {
+  height: 32px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  transition: background-color var(--ease), color var(--ease);
+}
+
+.ntp-engine[hidden] {
+  display: none;
+}
+
+.ntp-engine:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.engine-logo {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+#engine .engine-logo {
+  width: 16px;
+  height: 16px;
+}
+
+#engine {
+  gap: 2px;
+}
+
+#engine .icon {
+  width: 10px;
+  height: 10px;
+}
+
 .search input {
   flex: 1;
   min-width: 0;

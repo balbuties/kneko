@@ -837,7 +837,7 @@
     dashboard: { showClock: true, showGreeting: true, showSearch: true, showNotes: true, linksColumns: 6 },
   };
   var MAX_WALLPAPER_BYTES = 2800000;
-  var LINK_ICONS = { "wikipedia.org": "wikipedia", "github.com": "github", "youtube.com": "youtube", "news.ycombinator.com": "hackernews" };
+  var LINK_ICONS = { "wikipedia.org": "wikipedia", "github.com": "github", "youtube.com": "youtube", "yandex.com": "yandex" };
 
   SECTIONS.newtab = function () {
     var stage = $("nt-preview-stage");

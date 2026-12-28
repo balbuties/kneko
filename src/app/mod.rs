@@ -16,6 +16,7 @@
 //!   userscripts, updater, and double-confirmed data clearing;
 //! * `render.rs` — the top bar state snapshot.
 
+mod dark_sites;
 mod overlay;
 mod pages;
 mod reader;
@@ -115,6 +116,8 @@ pub enum ScriptKind {
     Unsaved,
     /// The title of the page that stayed.
     Title,
+    /// Whether the page is dark by itself.
+    OwnDark,
     /// What there is to read in the page (reading view, notes).
     Article,
 }
@@ -471,6 +474,8 @@ pub struct Browser {
     engine_errors: HashSet<TabId>,
     /// Tabs whose web view has not shown any page yet.
     blank_views: HashSet<TabId>,
+    /// Sites that were dark by themselves the last time (in memory only).
+    own_dark: HashSet<String>,
     /// Tabs that went back or forward: the page they load is not a new visit.
     history_moves: HashMap<TabId, HistoryMove>,
     downloads: Rc<RefCell<Downloads>>,
@@ -949,6 +954,7 @@ impl Browser {
             replaced_loads: HashSet::new(),
             engine_errors: HashSet::new(),
             blank_views: HashSet::new(),
+            own_dark: HashSet::new(),
             history_moves: HashMap::new(),
             downloads,
             download_folder,
@@ -1452,6 +1458,7 @@ impl Browser {
             t.load_pending = true;
         }
         self.apply_site_zoom(id, url, true);
+        self.darken_page(id, url);
         if self.tabs.get(id).is_some_and(|t| t.muted) {
             self.views.set_muted(id, true);
         }
@@ -2465,6 +2472,7 @@ impl Browser {
                 self.close_find();
             }
             self.apply_site_zoom(tab, &display, false);
+            self.darken_page(tab, &display);
         } else if let Some(t) = self.tabs.get(tab) {
             let url = t.url.clone();
             let title = t.title.clone();
@@ -2480,6 +2488,7 @@ impl Browser {
                     self.stats.record_page_visit(&url);
                 }
                 self.hide_ads(tab, &url);
+                self.ask_own_dark(tab);
                 if new_visit && self.storage_policy.allows_history_write() {
                     self.storage.send(Job::RecordVisit { url: url.clone(), title });
                 }
@@ -2611,6 +2620,7 @@ impl Browser {
                     self.chrome_dirty = true;
                 }
             }
+            TabSignal::PageRead => self.ask_own_dark(id),
             TabSignal::LoadReplaced => {
                 self.replaced_loads.insert(id);
             }
@@ -2827,6 +2837,7 @@ impl Browser {
             ScriptKind::CosmeticHidden => self.on_cosmetic_hidden(tab, result),
             ScriptKind::Unsaved => self.on_unsaved_probe(tab, result),
             ScriptKind::Article => self.on_article(tab, result),
+            ScriptKind::OwnDark => self.on_own_dark(tab, result),
             ScriptKind::Title => {
                 if self.tabs.get(tab).is_some_and(|t| !t.loading && t.title.is_empty())
                     && let Ok(title) = serde_json::from_str::<String>(result)
@@ -3253,6 +3264,7 @@ impl Browser {
             IpcMessage::TabContextMenu { id, x, y } => self.show_tab_menu(id, x, y),
             IpcMessage::TabGroupContextMenu { group_id, x, y } => self.show_tab_group_menu(group_id, x, y),
             IpcMessage::NewTabContextMenu { x, y } => self.show_new_tab_menu(x, y),
+            IpcMessage::ToolbarContextMenu { button: Some(b), x, y } if b == "searchEngine" => self.show_engine_menu(x, y),
             IpcMessage::ToolbarContextMenu { button, x, y } => self.show_toolbar_menu(button.as_deref(), x, y),
             IpcMessage::ContextMenuAction { action, tab_id, group_id, value, url } => {
                 self.handle_context_menu_action(&action, tab_id, group_id, value, url);
@@ -3378,6 +3390,7 @@ impl Browser {
                 }
             }
             IpcMessage::SetSitePaused { paused } => self.set_site_paused(paused),
+            IpcMessage::SetSiteDark { dark } => self.set_site_dark(dark),
             IpcMessage::SetSiteException { pause_adblock, allow_fingerprinting, allow_webgl, allow_http } => {
                 self.set_site_exception(pause_adblock, allow_fingerprinting, allow_webgl, allow_http);
             }
@@ -4094,6 +4107,28 @@ impl Browser {
         self.show_context_menu(x, y, items);
     }
 
+    /// The menu of the search engine button. Settings has the other engines too.
+    fn show_engine_menu(&mut self, x: f64, y: f64) {
+        let lang = self.config.language.as_str();
+        let items = [
+            (SearchEngine::DuckDuckGo, "engine-duckDuckGo"),
+            (SearchEngine::Google, "engine-google"),
+            (SearchEngine::Yandex, "ql-yandex"),
+        ]
+        .map(|(engine, mark)| {
+            let used = engine == self.config.search.engine;
+            serde_json::json!({
+                "label": search_engine_display_name(engine, lang),
+                "mark": mark,
+                "action": "searchEngine",
+                "value": engine,
+                "checked": used,
+                "shortcut": if used { "✓" } else { "" },
+            })
+        });
+        self.show_context_menu(x, y, serde_json::json!(items));
+    }
+
     fn show_toolbar_menu(&mut self, button: Option<&str>, x: f64, y: f64) {
         let lang = self.config.language.as_str();
         let tb = &self.config.appearance.toolbar_buttons;
@@ -4436,6 +4471,13 @@ impl Browser {
                     }
                 }
             }
+            "searchEngine" => {
+                if let Some(Ok(engine)) = value.map(|v| serde_json::from_value(v.into())) {
+                    let mut next = self.config.clone();
+                    next.search.engine = engine;
+                    self.apply_config(next);
+                }
+            }
             "toggleToolbarButton" => {
                 if let Some(key) = value.as_deref() {
                     let mut next = self.config.clone();
@@ -4709,6 +4751,7 @@ impl Browser {
             || next.appearance.ui_scale != self.config.appearance.ui_scale
             || next.appearance.motion != self.config.appearance.motion
             || next.performance.energy_saver != self.config.performance.energy_saver;
+        let dark_sites_changed = next.appearance.dark_sites != self.config.appearance.dark_sites;
         let icon_changed = next.appearance.app_icon != self.config.appearance.app_icon;
         let lang_changed = next.language != self.config.language;
         let filters_changed =
@@ -4764,6 +4807,9 @@ impl Browser {
             if self.overlay.panel.is_some() {
                 self.overlay.refresh_pending = true;
             }
+        }
+        if theme_changed || dark_sites_changed {
+            self.refresh_dark_pages();
         }
         if lang_changed {
             self.views.set_language(&self.config.language);
@@ -4989,6 +5035,7 @@ fn search_engine_stats_name(engine: SearchEngine) -> &'static str {
     match engine {
         SearchEngine::DuckDuckGo => "duckduckgo",
         SearchEngine::Google => "google",
+        SearchEngine::Yandex => "yandex",
         SearchEngine::Brave => "brave",
         SearchEngine::Startpage => "startpage",
         SearchEngine::Custom => "custom",
@@ -4999,6 +5046,7 @@ fn search_engine_display_name(engine: SearchEngine, lang: &str) -> String {
     let key = match engine {
         SearchEngine::DuckDuckGo => "settings.privacy.engines.duckDuckGo",
         SearchEngine::Google => "settings.privacy.engines.google",
+        SearchEngine::Yandex => "settings.privacy.engines.yandex",
         SearchEngine::Brave => "settings.privacy.engines.brave",
         SearchEngine::Startpage => "settings.privacy.engines.startpage",
         SearchEngine::Custom => "settings.privacy.engines.custom",

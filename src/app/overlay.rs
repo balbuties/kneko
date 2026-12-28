@@ -612,6 +612,7 @@ impl Browser {
                         "stripTrackingParams": p.strip_tracking_params,
                         "cosmeticHiding": self.config.adblock.cosmetic_hiding,
                     },
+                    "dark": self.dark_choice(&active.url, &host),
                     "exceptions": {
                         "pauseAdblock": ex.pause_adblock || p.paused_sites.contains(&host),
                         "allowFingerprinting": ex.allow_fingerprinting,
@@ -863,6 +864,18 @@ impl Browser {
         } else {
             self.reload();
         }
+        self.overlay.refresh_pending = true;
+    }
+
+    /// The page follows at once, without a reload.
+    pub(super) fn set_site_dark(&mut self, dark: bool) {
+        let Some(host) = self.tabs.active().and_then(|t| AdBlocker::site_key(&t.url)) else { return };
+        let mut next = self.config.clone();
+        let mut ex = next.privacy.exception_for(&host);
+        ex.keep_light = !dark;
+        next.privacy.set_site_exception(&host, ex);
+        self.apply_config(next);
+        self.refresh_dark_pages();
         self.overlay.refresh_pending = true;
     }
 

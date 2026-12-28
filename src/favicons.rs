@@ -69,7 +69,7 @@ pub fn default_quicklink_icon(url: &str) -> Option<&'static str> {
         "wikipedia.org" => Some("/assets/ql/wikipedia.svg"),
         "github.com" => Some("/assets/ql/github.svg"),
         "youtube.com" => Some("/assets/ql/youtube.svg"),
-        "news.ycombinator.com" => Some("/assets/ql/hackernews.svg"),
+        "yandex.com" => Some("/assets/ql/yandex.svg"),
         _ => None,
     }
 }
@@ -643,7 +643,7 @@ mod tests {
         assert_eq!(default_quicklink_icon("https://WIKIPEDIA.ORG/wiki/Rust"), Some("/assets/ql/wikipedia.svg"));
         assert_eq!(default_quicklink_icon("https://github.com/"), Some("/assets/ql/github.svg"));
         assert_eq!(default_quicklink_icon("https://www.youtube.com/watch?v=1"), Some("/assets/ql/youtube.svg"));
-        assert_eq!(default_quicklink_icon("https://news.ycombinator.com/"), Some("/assets/ql/hackernews.svg"));
+        assert_eq!(default_quicklink_icon("https://yandex.com/"), Some("/assets/ql/yandex.svg"));
         assert_eq!(default_quicklink_icon("https://reddit.com/"), None);
         assert_eq!(default_quicklink_icon("javascript:alert(1)"), None);
 

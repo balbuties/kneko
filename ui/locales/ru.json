@@ -13,6 +13,7 @@
     "home": "Домой",
     "settings": "Настройки",
     "addressPlaceholder": "Введите запрос или адрес",
+    "changeEngine": "Сменить поисковую систему",
     "secure": "Соединение защищено",
     "insecure": "Соединение не защищено",
     "internal": "Страница {app}",
@@ -295,6 +296,8 @@
       "colorDark": "Тёмный",
       "colorLight": "Светлый",
       "colorSystem": "Как в системе",
+      "darkSites": "Тёмные сайты",
+      "darkSitesHint": "Когда браузер тёмный, страницы, которые остаются белыми, тоже затемняются. Чтобы оставить сайт светлым, откройте щит в адресной строке.",
       "hoverExpandSidebar": "Разворачивать боковую панель при наведении",
       "hoverExpandSidebarHint": "Список вкладок остаётся узким, пока вы не наведёте на него указатель.",
       "tabSearchBtn": "Поиск по вкладкам",
@@ -410,6 +413,7 @@
       "engines": {
         "duckDuckGo": "DuckDuckGo",
         "google": "Google",
+        "yandex": "Yandex",
         "brave": "Brave Search",
         "startpage": "Startpage",
         "custom": "Другая…"
@@ -873,6 +877,7 @@
     "shieldAllowFingerprint": "Цифровой отпечаток устройства",
     "shieldAllowWebgl": "Графика WebGL",
     "shieldAllowHttp": "Соединения без HTTPS",
+    "shieldDark": "Тёмная страница на этом сайте",
     "shieldActiveProtections": "Здесь также действуют: {list}.",
     "shieldTagFingerprint": "защита от цифровых отпечатков",
     "shieldTagWebgl": "блокировка WebGL",
@@ -915,6 +920,7 @@
     "engines": {
       "duckDuckGo": "DuckDuckGo",
       "google": "Google",
+      "yandex": "Yandex",
       "brave": "Brave Search",
       "startpage": "Startpage"
     },

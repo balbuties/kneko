@@ -231,6 +231,9 @@ pub fn set_default_background(_view: &WebView, _rgba: (u8, u8, u8, u8)) {}
 /// Pages follow the window, see [`apply_window_theme`].
 pub fn set_page_theme(_view: &WebView, _dark: bool) {}
 
+/// See `CAN_DARKEN`.
+pub fn darken_page(_view: &WebView, _on: bool) {}
+
 /// Windows have no picture here.
 pub fn set_window_icon(_window: &Window, _draw: &dyn Fn(u32) -> Option<tao::window::Icon>) {}
 

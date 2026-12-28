@@ -846,6 +846,11 @@ body::after {
   color: var(--text-secondary);
 }
 
+.menu-icon > svg:not(.icon) {
+  width: 16px;
+  height: 16px;
+}
+
 .menu-label {
   flex: 1;
   min-width: 0;

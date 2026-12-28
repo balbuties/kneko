@@ -19,6 +19,7 @@ pub enum SearchEngine {
     #[default]
     DuckDuckGo,
     Google,
+    Yandex,
     Brave,
     Startpage,
     Custom,
@@ -30,6 +31,7 @@ impl SearchEngine {
         match self {
             SearchEngine::DuckDuckGo => "https://duckduckgo.com/?q=%s",
             SearchEngine::Google => "https://www.google.com/search?q=%s",
+            SearchEngine::Yandex => "https://yandex.com/search/?text=%s",
             SearchEngine::Brave => "https://search.brave.com/search?q=%s",
             SearchEngine::Startpage => "https://www.startpage.com/do/search?q=%s",
             // Custom engines fall back to DuckDuckGo when their template is invalid.
@@ -549,6 +551,7 @@ mod tests {
     #[test]
     fn search_urls_encode_queries() {
         assert_eq!(search_url(SearchEngine::DuckDuckGo, "", "a&b=c"), "https://duckduckgo.com/?q=a%26b%3Dc");
+        assert_eq!(search_url(SearchEngine::Yandex, "", "a&b"), "https://yandex.com/search/?text=a%26b");
         assert_eq!(search_url(SearchEngine::Brave, "", "café"), "https://search.brave.com/search?q=caf%C3%A9");
         assert!(search_url(SearchEngine::Startpage, "", "x").starts_with("https://www.startpage.com/"));
     }

@@ -13,6 +13,7 @@
     "home": "Home",
     "settings": "Settings",
     "addressPlaceholder": "Search or enter address",
+    "changeEngine": "Change search engine",
     "secure": "Connection is secure",
     "insecure": "Connection is not secure",
     "internal": "{app} page",
@@ -295,6 +296,8 @@
       "colorDark": "Dark",
       "colorLight": "Light",
       "colorSystem": "Follow system",
+      "darkSites": "Dark websites",
+      "darkSitesHint": "While the browser is dark, pages that stay white are darkened too. To leave a site light, open the shield in the address bar.",
       "hoverExpandSidebar": "Expand the sidebar on hover",
       "hoverExpandSidebarHint": "Keeps the tab list narrow until you point at it.",
       "tabSearchBtn": "Tab search",
@@ -410,6 +413,7 @@
       "engines": {
         "duckDuckGo": "DuckDuckGo",
         "google": "Google",
+        "yandex": "Yandex",
         "brave": "Brave Search",
         "startpage": "Startpage",
         "custom": "Custom…"
@@ -873,6 +877,7 @@
     "shieldAllowFingerprint": "Device fingerprinting",
     "shieldAllowWebgl": "WebGL graphics",
     "shieldAllowHttp": "Connections without HTTPS",
+    "shieldDark": "Dark page on this site",
     "shieldActiveProtections": "Also active here: {list}.",
     "shieldTagFingerprint": "fingerprint protection",
     "shieldTagWebgl": "WebGL blocking",
@@ -915,6 +920,7 @@
     "engines": {
       "duckDuckGo": "DuckDuckGo",
       "google": "Google",
+      "yandex": "Yandex",
       "brave": "Brave Search",
       "startpage": "Startpage"
     },
