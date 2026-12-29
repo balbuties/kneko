@@ -112,6 +112,8 @@
   var optNotesEl = null;
   var optHideTriggerEl = null;
   var scenesBox = null;
+  var charactersEl = null;
+  var characters = null; // the last answer to listCharacters
   var sceneRowsEl = null;
   var optLightEl = null;
   var colsSecEl = null;
@@ -138,7 +140,7 @@
     if (p.backgroundMode !== "solid" && p.backgroundMode !== "gradient" && p.backgroundMode !== "image") {
       p.backgroundMode = "solid";
     }
-    if (SCENES.indexOf(p.scene) < 0) p.scene = DEFAULT_PREFS.scene;
+    if (SCENES.indexOf(p.scene) < 0 && !/^pack:/.test(p.scene)) p.scene = DEFAULT_PREFS.scene;
     if (p.sceneMode !== "day" && p.sceneMode !== "night") p.sceneMode = "auto";
     p.sceneLight = !!p.sceneLight;
     var preset = Number(p.gradientPreset);
@@ -292,9 +294,11 @@
     aside.innerHTML =
       '<div class="ntp-drawer-head">' +
         '<h2 class="ntp-drawer-title" data-i18n="newtab.customize"></h2>' +
+        '<button id="ntp-characters-back" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.500 8l4.500 4.500"/></svg><span data-i18n="newtab.charactersTitle"></span></button>' +
         '<button id="ntp-drawer-close" class="icon-btn" type="button" data-i18n-title="chrome.close">' + ICON_CLOSE + "</button>" +
       "</div>" +
-      '<div class="ntp-drawer-body">' +
+      '<div id="ntp-characters" class="ntp-drawer-body" aria-live="polite"></div>' +
+      '<div id="ntp-options" class="ntp-drawer-body">' +
         '<section class="ntp-drawer-sec">' +
           '<div class="ntp-drawer-label" id="ntp-presets-label" data-i18n="newtab.presetsLabel"></div>' +
           '<div id="ntp-presets" class="ntp-presets" role="group" aria-labelledby="ntp-presets-label">' +
@@ -306,6 +310,7 @@
         '<section class="ntp-drawer-sec">' +
           '<div class="ntp-drawer-label" id="ntp-scene-label" data-i18n="newtab.scene"></div>' +
           '<div id="ntp-scenes" class="ntp-presets" role="group" aria-labelledby="ntp-scene-label"></div>' +
+          '<button id="ntp-get-characters" class="drawer-btn" type="button" data-i18n="newtab.getCharacters"></button>' +
           '<div id="ntp-scene-rows">' +
             '<div class="ntp-seg" role="radiogroup" data-i18n-title="newtab.sceneMode">' +
               '<label><input type="radio" name="ntp-scene-mode" value="auto"><span data-i18n="newtab.sceneAuto"></span></label>' +
@@ -399,6 +404,24 @@
     colsSecEl = aside.querySelector("#ntp-cols-sec");
 
     aside.querySelector("#ntp-drawer-close").addEventListener("click", closeDrawer);
+    charactersEl = aside.querySelector("#ntp-characters");
+    aside.querySelector("#ntp-get-characters").addEventListener("click", function () {
+      aside.classList.add("choosing");
+      renderCharacters({ loading: true, items: [] });
+      aside.querySelector("#ntp-characters-back").focus();
+      MB.send({ cmd: "listCharacters" });
+    });
+    aside.querySelector("#ntp-characters-back").addEventListener("click", function () {
+      aside.classList.remove("choosing");
+      aside.querySelector("#ntp-get-characters").focus();
+    });
+    charactersEl.addEventListener("click", function (e) {
+      var btn = e.target.closest("button[data-do]");
+      if (!btn) return;
+      if (btn.dataset.do === "list") MB.send({ cmd: "listCharacters" });
+      else if (btn.dataset.do === "use") savePrefs({ scene: btn.dataset.scene });
+      else MB.send({ cmd: btn.dataset.do === "get" ? "getCharacter" : "removeCharacter", id: btn.dataset.id });
+    });
 
     presetsEl.addEventListener("click", function (e) {
       var btn = e.target.closest(".drawer-btn");
@@ -663,7 +686,7 @@
   // Nobody chosen, or a picture that is gone: the first picture, else Cream.
   function sceneOf(p) {
     var own = ownLooks();
-    if (p.scene !== "auto" && p.scene.indexOf("own") !== 0) return p.scene;
+    if (p.scene !== "auto" && !/^(own|pack:)/.test(p.scene)) return p.scene;
     if (own.some(function (l) { return l.id === p.scene; })) return p.scene;
     return own.length ? own[0].id : "cream";
   }
@@ -938,7 +961,90 @@
   }
 
   function closeDrawer() {
-    if (drawerEl) drawerEl.hidden = true;
+    if (!drawerEl) return;
+    drawerEl.hidden = true;
+    drawerEl.classList.remove("choosing");
+    charactersEl.replaceChildren();
+    characters = null;
+  }
+
+  // The characters that can be downloaded, each together with her background.
+  function characterRow(item) {
+    var row = document.createElement("div");
+    row.className = "ntp-character";
+    var picture = document.createElement(item.preview ? "img" : "span");
+    if (item.preview) {
+      picture.src = "data:image/png;base64," + item.preview;
+      picture.alt = "";
+    } else {
+      picture.className = "blank";
+    }
+    var text = document.createElement("div");
+    var name = document.createElement("div");
+    name.className = "name";
+    name.textContent = item.name;
+    var note = document.createElement("span");
+    note.textContent = item.failed ? MB.t("newtab.charactersFailed")
+      : item.status === "included" ? MB.t("newtab.charactersIncluded")
+      : item.status === "installed" ? MB.t("newtab.charactersInstalled")
+      : item.size ? MB.t("newtab.charactersSize", { n: Math.max(1, Math.round(item.size / 1024)) }) : "";
+    name.append(note);
+    var actions = document.createElement("div");
+    actions.className = "actions";
+    function add(what, key, off) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "drawer-btn";
+      btn.dataset.do = what;
+      btn.dataset.id = item.id;
+      btn.dataset.scene = item.scene;
+      btn.textContent = MB.t(key);
+      btn.setAttribute("aria-label", btn.textContent + ": " + item.name);
+      btn.disabled = !!off;
+      actions.append(btn);
+      return btn;
+    }
+    if (item.status === "new" || item.status === "update") {
+      add("get", item.busy ? "newtab.charactersBusy" : item.status === "new" ? "newtab.charactersDownload" : "newtab.charactersUpdate", item.busy);
+    }
+    if (item.status !== "new") {
+      var used = sceneOf(prefs) === item.scene;
+      add("use", used ? "newtab.charactersUsed" : "newtab.charactersUse", used).classList.toggle("active", used);
+      if (item.removable) add("remove", "newtab.remove", item.busy);
+    }
+    text.append(name, actions);
+    row.append(picture, text);
+    return row;
+  }
+
+  function renderCharacters(answer) {
+    characters = answer;
+    if (!drawerEl || !drawerEl.classList.contains("choosing")) return;
+    var focused = document.activeElement && charactersEl.contains(document.activeElement) ? document.activeElement.dataset : null;
+    var rows = answer.items.map(characterRow);
+    function say(key) {
+      var p = document.createElement("p");
+      p.className = "ntp-characters-note";
+      p.textContent = MB.t(key);
+      return p;
+    }
+    if (answer.loading && !rows.length) rows.push(say("newtab.charactersLoading"));
+    if (answer.errorKey) {
+      rows.unshift(say(answer.errorKey));
+      var again = document.createElement("button");
+      again.type = "button";
+      again.className = "drawer-btn";
+      again.dataset.do = "list";
+      again.textContent = MB.t("newtab.charactersRetry");
+      rows.splice(1, 0, again);
+    }
+    if (!answer.loading) rows.push(say("newtab.charactersNote"));
+    charactersEl.replaceChildren.apply(charactersEl, rows);
+    // The row was drawn anew: the keyboard stays on her.
+    if (focused && focused.id) {
+      var next = Array.prototype.find.call(charactersEl.querySelectorAll("button"), function (b) { return b.dataset.id === focused.id && !b.disabled; });
+      if (next) next.focus();
+    }
   }
 
   function matchesPreset(p, preset) {
@@ -961,6 +1067,7 @@
       btn.className = "drawer-btn";
       btn.dataset.scene = c[0];
       btn.textContent = c[1];
+      btn.title = c[1];
       setPressed(btn, c[0] === current);
       return btn;
     }));
@@ -972,6 +1079,7 @@
       setPressed(btn, matchesPreset(prefs, PRESETS[btn.dataset.preset]));
     });
     syncSceneButtons();
+    if (characters && drawerEl.classList.contains("choosing")) renderCharacters(characters);
     drawerEl.querySelectorAll('input[name="ntp-scene-mode"]').forEach(function (r) {
       r.checked = r.value === prefs.sceneMode;
     });
@@ -1124,6 +1232,8 @@
       queryEl.setSelectionRange(queryEl.value.length, queryEl.value.length);
     },
     dropSearch: function () { setSearch(""); },
+    // The answer to listCharacters, and every change after it.
+    characters: renderCharacters,
     openCustomize: function () {
       if (!shown || lastPrivate) return;
       openDrawer();

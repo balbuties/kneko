@@ -10,7 +10,7 @@ they are under the Mozilla Public License 2.0, whose text is at
 
 ## Pictures of characters (not under the MIT License)
 
-The pixel pictures in `assets/looks` (Reze, Reze 2, Sandrone 1 and Sandrone 2) are fan art, made for a hobby and not
+The pixel pictures in `assets/looks` and `characters` (Reze, Reze 2 and every Sandrone) are fan art, made for a hobby and not
 for money. Reze is a character of the manga *Chainsaw Man* by Tatsuki Fujimoto, Sandrone one of the game
 *Genshin Impact* by HoYoverse. The characters and the artwork the pictures are based on belong to their
 creators, who have nothing to do with Kneko. The MIT License of this project does **not** cover these pictures. If one of them is

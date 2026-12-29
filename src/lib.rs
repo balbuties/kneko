@@ -9,6 +9,7 @@ pub mod assets;
 pub mod autocomplete;
 pub mod autofill;
 pub mod branding;
+pub mod characters;
 pub mod config;
 pub mod downloader;
 pub mod dialogs;

@@ -435,6 +435,8 @@ fn event_window_id(event: &UserEvent) -> Option<WindowId> {
         | UserEvent::PersonVerified { window, .. }
         | UserEvent::UpdateChecked { window, .. }
         | UserEvent::UpdateStep { window, .. }
+        | UserEvent::CharactersListed { window, .. }
+        | UserEvent::CharacterSaved { window, .. }
         | UserEvent::MigrationLoaded { window, .. }
         | UserEvent::MigrationProgress { window, .. }
         | UserEvent::MigrationPreview { window, .. }

@@ -20,6 +20,7 @@ mod dark_sites;
 mod overlay;
 mod pages;
 mod reader;
+mod characters;
 mod render;
 mod updates;
 
@@ -347,6 +348,17 @@ pub enum UserEvent {
         window: WindowId,
         step: update_install::Step,
     },
+    /// The list of characters to download arrived, or not.
+    CharactersListed {
+        window: WindowId,
+        result: Result<Vec<crate::characters::Listed>, crate::characters::Problem>,
+    },
+    /// A character was downloaded and saved, or not.
+    CharacterSaved {
+        window: WindowId,
+        id: String,
+        ok: bool,
+    },
     /// Multi-browser migration extraction finished off the UI thread.
     MigrationLoaded {
         window: WindowId,
@@ -511,6 +523,7 @@ pub struct Browser {
     wallpaper_version: u64,
     /// The New Tab pictures, by slot.
     looks: Vec<(u8, crate::looks::Look)>,
+    characters: characters::Characters,
     /// Cached detected browsers (empty until the user opens Migration).
     detected_browsers: Vec<DetectedBrowser>,
     /// Hardware acceleration as applied at startup (changes need a restart).
@@ -929,6 +942,11 @@ impl Browser {
             .flatten()
             .map(|bytes| ("image/jpeg".to_string(), bytes));
         let looks = if is_private { Vec::new() } else { crate::looks::load(&paths.looks_dir()) };
+        let characters = characters::Characters::new(if is_private {
+            Vec::new()
+        } else {
+            crate::characters::installed(&paths.characters_dir())
+        });
         let maximized = maximized || views.is_maximized();
         if wallpaper_loaded.is_some() {
             views.set_wallpaper(wallpaper_loaded);
@@ -977,6 +995,7 @@ impl Browser {
             notes_text,
             wallpaper_version: 1,
             looks,
+            characters,
             detected_browsers: Vec::new(),
             power_status,
             power_watch: None,
@@ -2326,6 +2345,8 @@ impl Browser {
             }
             UserEvent::UpdateChecked { manual, outcome, .. } => self.on_update_checked(manual, outcome),
             UserEvent::UpdateStep { step, .. } => self.on_update_step(step),
+            UserEvent::CharactersListed { result, .. } => self.on_characters_listed(result),
+            UserEvent::CharacterSaved { id, ok, .. } => self.on_character_saved(&id, ok),
             UserEvent::MigrationLoaded { tab, cap, payload, .. } => {
                 self.on_migration_loaded(tab, cap, *payload);
             }
@@ -3063,6 +3084,9 @@ impl Browser {
                 self.apply_config(next);
             }
             IpcMessage::SaveNotes { text } => self.save_notes(&text),
+            IpcMessage::ListCharacters => self.list_characters(),
+            IpcMessage::GetCharacter { id } => self.get_character(&id),
+            IpcMessage::RemoveCharacter { id } => self.remove_character(&id),
             IpcMessage::SetNewTabWallpaper { data_url } => {
                 self.save_wallpaper_data_url(source_tab.map(|t| (t, cap)), &data_url);
             }

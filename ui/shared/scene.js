@@ -471,6 +471,27 @@
   }
 
   // ------------------------------------------------------------------
+  // The background of a downloaded character repeats over the page.
+  // ------------------------------------------------------------------
+
+  function drawTiles(c, w, h, tile) {
+    for (var y = 0; y < h; y += tile.height) {
+      for (var x = 0; x < w; x += tile.width) c.drawImage(tile, x, y);
+    }
+  }
+
+  // The colours of the page around her, instead of those in the style sheet.
+  function setColors(el, own) {
+    ["day", "night"].forEach(function (time) {
+      var c = own && own.colors ? own.colors[time] : null;
+      [["", "background"], ["-text", "text"], ["-soft", "soft"], ["-surface", "surface"], ["-hover", "line"], ["-line", "line"], ["-line-strong", "soft"], ["-accent", "accent"]].forEach(function (p) {
+        if (c) el.style.setProperty("--scene-" + time + p[0], c[p[1]]);
+        else el.style.removeProperty("--scene-" + time + p[0]);
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------
   // The pointer as a lamp: dark far away, clear and warm near it
   // ------------------------------------------------------------------
 
@@ -530,6 +551,8 @@
     var opts = null; // what the page shows now; null while it is hidden
     var sheet = null;
     var sheetUrl = "";
+    var tile = null;
+    var tileUrl = "";
     var look = [0, 0];
     var blush = 0;
     var hovered = false;
@@ -546,9 +569,10 @@
     var resized = new ResizeObserver(onResize);
 
     function gridSize() { return opts.own ? opts.own.size : GRID; }
-    // "meadow", "roses" or "plain": the flat colour, with stars by night.
+    // "meadow", "roses", "picture" (it came with her) or "plain": the flat colour, with stars by night.
     function backdrop() {
       var name = opts.own && opts.own.backdrop;
+      if (name === "picture") return opts.own.tiles ? name : "plain";
       return name === "meadow" || name === "roses" ? name : "plain";
     }
 
@@ -566,13 +590,30 @@
       else drawGirl(face, GIRLS[opts.scene], blush === 2 ? [-1, 1] : look, blush);
     }
 
+    // True once the background that came with her can be drawn.
+    function hasTile() {
+      var url = opts.own.tiles[opts.night ? "night" : "day"];
+      if (url === tileUrl) return !!tile;
+      tile = null;
+      tileUrl = url;
+      var picture = new Image();
+      picture.onload = function () {
+        if (tileUrl !== url || !opts) return;
+        tile = picture;
+        drawField();
+      };
+      picture.src = url;
+      return false;
+    }
+
     function drawField() {
+      if (opts.backdrop && backdrop() === "picture" && !hasTile()) return;
       var empty = !opts.backdrop || (backdrop() === "plain" && !opts.night);
       var area = root.getBoundingClientRect();
       var cell = cellSize();
       var w = empty ? 0 : Math.ceil(area.width / cell);
       var h = empty ? 0 : Math.ceil(area.height / cell);
-      var key = [w, h, opts.night, backdrop()].join();
+      var key = [w, h, opts.night, backdrop(), backdrop() === "picture" ? tileUrl : ""].join();
       if (key === drawnField) return;
       drawnField = key;
       field.width = w;
@@ -582,6 +623,7 @@
       field.style.height = h * cell + "px";
       if (backdrop() === "meadow") drawMeadow(context(field), w, h, opts.night);
       else if (backdrop() === "roses") drawRoses(context(field), w, h, opts.night);
+      else if (backdrop() === "picture") drawTiles(context(field), w, h, tile);
       else drawStars(context(field), w, h);
     }
 
@@ -726,7 +768,8 @@
       // next: scene, own (or null), night, light, backdrop (hers, not a picture or gradient), links
       show: function (next) {
         var first = !opts;
-        var changed = first || opts.scene !== next.scene;
+        // The address changes with a newer version of her.
+        var changed = first || opts.scene !== next.scene || (next.own ? next.own.url : "") !== sheetUrl;
         opts = next;
         box.hidden = false;
         root.dataset.scene = backdrop();
@@ -740,6 +783,7 @@
           drawnFace = "";
           look = [0, 0];
           loadSheet(next.own);
+          setColors(root, next.own);
         }
         if (first) {
           clearTimeout(timer);
@@ -767,8 +811,9 @@
         window.removeEventListener("pointermove", onPointer);
         resized.disconnect();
         [face, lamp, field].forEach(function (c) { c.width = c.height = 0; });
-        lampImage = sheet = null;
-        drawnFace = drawnField = sheetUrl = "";
+        lampImage = sheet = tile = null;
+        drawnFace = drawnField = sheetUrl = tileUrl = "";
+        setColors(root, null);
         delete root.dataset.scene;
         delete root.dataset.sceneMode;
         delete root.dataset.sceneSize;
@@ -779,6 +824,7 @@
 
   window.mbScene = {
     create: create,
+    setColors: setColors,
     // Her picture alone, for the preview in Settings.
     paint: function (canvas, scene, own, night) {
       if (!own) {

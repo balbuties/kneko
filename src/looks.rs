@@ -14,6 +14,11 @@ use serde::{Deserialize, Serialize};
 
 /// How many pictures there are at most.
 pub const SLOTS: u8 = 4;
+/// States of the changing part, for day and for night each.
+pub const STATES: u32 = 19;
+/// Their names in the list of characters to download, by slot, and the version that is built in.
+const BUILT_IN_IDS: [&str; SLOTS as usize] = ["reze", "reze-2", "sandrone-1", "sandrone-2"];
+pub const BUILT_IN_VERSION: u32 = 1;
 /// Those that come with the program: description and sheet.
 const BUILT_IN: [(&[u8], &[u8]); SLOTS as usize] = [
     (include_bytes!("../assets/looks/1.json"), include_bytes!("../assets/looks/1.png")),
@@ -36,6 +41,8 @@ pub enum Backdrop {
     Meadow,
     /// Cream roses on light blue.
     Roses,
+    /// The background of a downloaded character (`characters.rs`).
+    Picture,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -57,7 +64,7 @@ pub struct Look {
 }
 
 impl Look {
-    fn is_valid(&self) -> bool {
+    pub(crate) fn is_valid(&self) -> bool {
         let [x, y, w, h] = self.patch.map(u32::from);
         let size = u32::from(self.size);
         (16..=256).contains(&size)
@@ -67,6 +74,16 @@ impl Look {
             && y + h <= size
             && self.center.iter().all(|c| (0.0..=1.0).contains(c))
     }
+}
+
+/// The slot of the built-in character with this name in the list.
+pub fn slot_of(id: &str) -> Option<u8> {
+    BUILT_IN_IDS.iter().position(|built_in| *built_in == id).map(|at| at as u8 + 1)
+}
+
+/// The name in the list of the character in this slot.
+pub fn id_of(slot: u8) -> Option<&'static str> {
+    BUILT_IN_IDS.get(usize::from(slot.checked_sub(1)?)).copied()
 }
 
 fn read_limited(path: &Path, limit: u64) -> Option<Vec<u8>> {
@@ -159,6 +176,7 @@ mod tests {
         let names: Vec<_> = found.iter().map(|(slot, look)| (*slot, look.name.as_str())).collect();
         assert_eq!(names, [(1, "Reze"), (2, "Reze 2"), (3, "Sandrone 1"), (4, "Sandrone 2")]);
         for (slot, look) in found {
+            assert_eq!(id_of(slot).and_then(slot_of), Some(slot));
             assert!(look.is_valid(), "{slot}");
             let sheet = picture(nowhere, slot).unwrap();
             assert!(sheet.starts_with(PNG_SIGNATURE) && sheet.len() as u64 <= MAX_PICTURE, "{slot}");

@@ -532,7 +532,7 @@ pub fn parse_github_releases_list(
 
 type AgentConfig = ureq::config::ConfigBuilder<ureq::typestate::AgentScope>;
 
-fn agent_config(current_version: &str) -> AgentConfig {
+pub(crate) fn agent_config(current_version: &str) -> AgentConfig {
     let user_agent = format!("{}/{current_version} (+{})", crate::branding::APP_NAME, crate::branding::REPOSITORY_URL);
     ureq::Agent::config_builder()
         .tls_config(

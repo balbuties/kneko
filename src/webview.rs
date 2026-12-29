@@ -1314,6 +1314,15 @@ fn with_protocol<'a>(
             }
             return;
         }
+        if let Some((id, part)) = protocol::character_part_of(&uri) {
+            // Next to the person's own pictures, and like them not there in a private window.
+            let dir = looks.as_ref().map(|looks| looks.with_file_name("characters"));
+            std::thread::spawn(move || {
+                let bytes = dir.and_then(|dir| crate::characters::picture(&dir, &id, part));
+                responder.respond(protocol::wallpaper_response(bytes.map(|b| ("image/png".to_string(), b))));
+            });
+            return;
+        }
         if let Some(slot) = protocol::look_slot_of(&uri) {
             let looks = looks.clone();
             // Off the UI thread, like every read from disk.
