@@ -196,17 +196,22 @@ impl Browser {
         }
     }
 
+    /// The characters to choose from, in the order in which they joined the project.
     pub(super) fn look_infos(&self) -> Vec<LookInfo<'_>> {
         // A newer version of one that came with the program stands in its place.
         let built_in = self.looks.iter().map(|(slot, look)| {
             let id = format!("own{slot}");
-            match looks::id_of(*slot).and_then(|name| self.characters.get(name)) {
+            let info = match looks::id_of(*slot).and_then(|name| self.characters.get(name)) {
                 Some(newer) => LookInfo::downloaded(id, newer),
                 None => LookInfo { id, url: protocol::look_url(*slot), look, tiles: None, colors: None },
-            }
+            };
+            (looks::place_of(*slot), info)
         });
         let others = self.characters.installed.iter().filter(|c| looks::slot_of(&c.id).is_none());
-        built_in.chain(others.map(|c| LookInfo::downloaded(format!("pack:{}", c.id), c))).collect()
+        let others = others.map(|c| (c.place, LookInfo::downloaded(format!("pack:{}", c.id), c)));
+        let mut all: Vec<_> = built_in.chain(others).collect();
+        all.sort_by_key(|(place, _)| *place);
+        all.into_iter().map(|(_, info)| info).collect()
     }
 
     /// Push the top bar state if anything changed since the last push.

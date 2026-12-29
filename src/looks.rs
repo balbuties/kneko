@@ -19,6 +19,8 @@ pub const STATES: u32 = 19;
 /// Their names in the list of characters to download, by slot, and the version that is built in.
 const BUILT_IN_IDS: [&str; SLOTS as usize] = ["reze", "reze-2", "sandrone-1", "sandrone-2"];
 pub const BUILT_IN_VERSION: u32 = 1;
+/// Their places in that list, which has the order in which all characters joined the project.
+const BUILT_IN_PLACES: [u32; SLOTS as usize] = [0, 1, 3, 4];
 /// Those that come with the program: description and sheet.
 const BUILT_IN: [(&[u8], &[u8]); SLOTS as usize] = [
     (include_bytes!("../assets/looks/1.json"), include_bytes!("../assets/looks/1.png")),
@@ -84,6 +86,11 @@ pub fn slot_of(id: &str) -> Option<u8> {
 /// The name in the list of the character in this slot.
 pub fn id_of(slot: u8) -> Option<&'static str> {
     BUILT_IN_IDS.get(usize::from(slot.checked_sub(1)?)).copied()
+}
+
+/// The place in the list of the character in this slot.
+pub fn place_of(slot: u8) -> u32 {
+    slot.checked_sub(1).and_then(|at| BUILT_IN_PLACES.get(usize::from(at)).copied()).unwrap_or(u32::MAX)
 }
 
 fn read_limited(path: &Path, limit: u64) -> Option<Vec<u8>> {

@@ -80,6 +80,14 @@ pub struct Character {
     pub version: u32,
     pub look: Look,
     pub colors: Colors,
+    /// Her place in the list when she was downloaded: they are shown in this order. What a package
+    /// says does not count.
+    #[serde(default = "last_place")]
+    pub place: u32,
+}
+
+fn last_place() -> u32 {
+    u32::MAX
 }
 
 impl Character {
@@ -106,6 +114,9 @@ pub struct Listed {
     pub sha256: String,
     /// A small PNG as base64 text.
     pub preview: String,
+    /// Which line it is. New ones go to the end, so this never changes.
+    #[serde(skip)]
+    pub place: u32,
 }
 
 impl Listed {
@@ -232,8 +243,9 @@ fn read_list(bytes: &[u8]) -> Result<Vec<Listed>, Problem> {
         return Err(Problem::Failed);
     }
     let mut found: Vec<Listed> = Vec::new();
-    for line in list.characters.into_iter().take(MAX_LISTED) {
+    for (place, line) in (0..).zip(list.characters.into_iter().take(MAX_LISTED)) {
         let Ok(mut one) = serde_json::from_value::<Listed>(line) else { continue };
+        one.place = place;
         one.name = clean_name(&one.name);
         if one.is_valid() && !found.iter().any(|other| other.id == one.id) {
             found.push(one);
@@ -271,6 +283,7 @@ fn unpack(bytes: &[u8], listed: &Listed) -> Option<(Character, [Vec<u8>; 3])> {
     let mut character = package.character;
     character.look.name = clean_name(&character.look.name);
     character.look.backdrop = Backdrop::Picture;
+    character.place = listed.place;
     let expected = package.format == FORMAT && character.id == listed.id && character.version == listed.version;
     if !expected || !character.is_valid() {
         return None;
@@ -348,7 +361,7 @@ fn read_limited(path: &Path, limit: u64) -> Option<Vec<u8>> {
     (bytes.len() as u64 <= limit).then_some(bytes)
 }
 
-/// Those on this computer, by name. Reads only the small descriptions.
+/// Those on this computer, in the order of the list. Reads only the small descriptions.
 pub fn installed(dir: &Path) -> Vec<Character> {
     let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
     let mut found: Vec<Character> = entries
@@ -361,7 +374,7 @@ pub fn installed(dir: &Path) -> Vec<Character> {
         })
         .take(MAX_INSTALLED)
         .collect();
-    found.sort_by(|a, b| a.look.name.cmp(&b.look.name).then_with(|| a.id.cmp(&b.id)));
+    found.sort_by(|a, b| a.place.cmp(&b.place).then_with(|| a.id.cmp(&b.id)));
     found
 }
 
@@ -420,6 +433,7 @@ mod tests {
             size: bytes.len() as u64,
             sha256,
             preview: STANDARD.encode(png(4, 4)),
+            place: 0,
         };
         (bytes, listed)
     }
@@ -466,6 +480,19 @@ mod tests {
     }
 
     #[test]
+    fn they_are_in_the_order_of_the_list() {
+        let dir = tempfile::tempdir().unwrap();
+        // Downloaded in another order; what a package says about its place does not count.
+        for (id, place) in [("mia", 7), ("ada", 9), ("zoe", 2)] {
+            let (bytes, listed) = package(id, 1, |json| json["place"] = 0.into());
+            let (character, pictures) = unpack(&bytes, &Listed { place, ..listed }).unwrap();
+            save(dir.path(), &character, &pictures).unwrap();
+        }
+        let order: Vec<_> = installed(dir.path()).into_iter().map(|c| (c.id, c.place)).collect();
+        assert_eq!(order, [("zoe".into(), 2), ("mia".into(), 7), ("ada".into(), 9)]);
+    }
+
+    #[test]
     fn a_package_that_does_not_fit_is_refused() {
         let (bytes, listed) = package("test-s", 1, |_| {});
         assert!(unpack(&bytes, &listed).is_some());
@@ -500,7 +527,7 @@ mod tests {
         };
         let list = |lines: Vec<serde_json::Value>| serde_json::to_vec(&serde_json::json!({ "format": 1, "characters": lines })).unwrap();
         let found = read_list(&list(vec![line("a"), line("../b"), line("a"), serde_json::json!({ "id": 7 }), line("c")])).unwrap();
-        assert_eq!(found.iter().map(|l| l.id.as_str()).collect::<Vec<_>>(), ["a", "c"]);
+        assert_eq!(found.iter().map(|l| (l.id.as_str(), l.place)).collect::<Vec<_>>(), [("a", 0), ("c", 4)]);
         assert_eq!(read_list(&list(vec![])), Err(Problem::Nothing));
         assert_eq!(read_list(b"<html>"), Err(Problem::Failed));
         assert_eq!(read_list(br#"{"format":9,"characters":[]}"#), Err(Problem::Failed));
@@ -547,6 +574,11 @@ mod tests {
         let list = read_list(&fs::read(folder.join("index.json")).unwrap()).unwrap();
         let lines: List = serde_json::from_slice(&fs::read(folder.join("index.json")).unwrap()).unwrap();
         assert_eq!(list.len(), lines.characters.len(), "every line can be read");
+        for slot in 1..=crate::looks::SLOTS {
+            let id = crate::looks::id_of(slot).unwrap();
+            let line = list.iter().find(|one| one.id == id).unwrap();
+            assert_eq!(line.place, crate::looks::place_of(slot), "{id}: new characters go to the end of the list");
+        }
         for one in list {
             let bytes = fs::read(folder.join(&one.file)).unwrap();
             assert_eq!(bytes.len() as u64, one.size, "{}", one.id);
