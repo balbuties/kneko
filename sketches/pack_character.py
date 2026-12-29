@@ -31,6 +31,21 @@ def smallest(path):
         flat = full.convert("RGB").quantize(len(colours), dither=Image.Dither.NONE)
         if flat.convert("RGBA").tobytes() == full.tobytes():
             return png(flat), full
+    if colours is None:
+        colours = full.getcolors(300) or []
+    solid = sorted({c[1] for c in colours if c[1][3]})
+    if 0 < len(solid) < 256 and all(c[3] == 255 for c in solid):
+        # Clear pixels are one more colour of the palette.
+        places = {c: n + 1 for n, c in enumerate(solid)}
+        flat = Image.new("P", full.size)
+        flat.putpalette([0, 0, 0] + [v for c in solid for v in c[:3]])
+        flat.putdata([places.get(c, 0) for c in full.getdata()])
+        out = io.BytesIO()
+        flat.save(out, "PNG", optimize=True, transparency=0)
+        again = Image.open(io.BytesIO(out.getvalue())).convert("RGBA")
+        cleared = Image.composite(full, Image.new("RGBA", full.size), full.getchannel("A"))
+        if Image.composite(again, Image.new("RGBA", full.size), again.getchannel("A")).tobytes() == cleared.tobytes():
+            return out.getvalue(), full
     return png(full), full
 
 
