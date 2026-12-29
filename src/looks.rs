@@ -1,4 +1,4 @@
-//! The pixel pictures for the New Tab page: three that come with the program (`assets/looks`), and a
+//! The pixel pictures for the New Tab page: four that come with the program (`assets/looks`), and a
 //! person's own in their places. An own one is two files in the profile, `looks/<n>.png` and
 //! `looks/<n>.json`, and never leaves the computer.
 //!
@@ -13,12 +13,13 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 /// How many pictures there are at most.
-pub const SLOTS: u8 = 3;
+pub const SLOTS: u8 = 4;
 /// Those that come with the program: description and sheet.
 const BUILT_IN: [(&[u8], &[u8]); SLOTS as usize] = [
     (include_bytes!("../assets/looks/1.json"), include_bytes!("../assets/looks/1.png")),
     (include_bytes!("../assets/looks/2.json"), include_bytes!("../assets/looks/2.png")),
     (include_bytes!("../assets/looks/3.json"), include_bytes!("../assets/looks/3.png")),
+    (include_bytes!("../assets/looks/4.json"), include_bytes!("../assets/looks/4.png")),
 ];
 /// A sheet of the largest size is far below this.
 const MAX_PICTURE: u64 = 1024 * 1024;
@@ -33,6 +34,8 @@ pub enum Backdrop {
     Plain,
     /// A field of grass and flowers.
     Meadow,
+    /// Cream roses on light blue.
+    Roses,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -48,6 +51,9 @@ pub struct Look {
     pub center: [f32; 2],
     #[serde(default)]
     pub backdrop: Backdrop,
+    /// She minds being left: a bookmark opens a moment later, and she still sulks on return.
+    #[serde(default)]
+    pub sulks: bool,
 }
 
 impl Look {
@@ -127,7 +133,7 @@ mod tests {
         assert!(own(&dir, 1).is_none(), "no picture yet");
         fs::write(file(&dir, 1, "png"), PNG_SIGNATURE).unwrap();
         let found = load(&dir);
-        assert_eq!(found.len(), 3, "the other places keep the pictures of the program");
+        assert_eq!(found.len(), usize::from(SLOTS), "the other places keep the pictures of the program");
         assert_eq!((found[0].0, found[0].1.name.as_str()), (1, "Mine"));
         assert_eq!(found[0].1.backdrop, Backdrop::Meadow);
 
@@ -151,7 +157,7 @@ mod tests {
         let nowhere = Path::new("no such folder");
         let found = load(nowhere);
         let names: Vec<_> = found.iter().map(|(slot, look)| (*slot, look.name.as_str())).collect();
-        assert_eq!(names, [(1, "Reze"), (2, "Reze 2"), (3, "Sandrone")]);
+        assert_eq!(names, [(1, "Reze"), (2, "Reze 2"), (3, "Sandrone 1"), (4, "Sandrone 2")]);
         for (slot, look) in found {
             assert!(look.is_valid(), "{slot}");
             let sheet = picture(nowhere, slot).unwrap();

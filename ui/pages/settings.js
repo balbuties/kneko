@@ -884,7 +884,7 @@
       var own = state.looks.filter(function (l) { return l.id === who; })[0] || null;
       var dark = getComputedStyle(document.documentElement).colorScheme === "dark";
       var night = nt.sceneMode === "night" || (nt.sceneMode === "auto" && dark);
-      stage.dataset.scene = (own && own.backdrop === "meadow" ? "meadow-" : "plain-") + (night ? "night" : "day");
+      stage.dataset.scene = (own && /^(meadow|roses)$/.test(own.backdrop) ? own.backdrop + "-" : "plain-") + (night ? "night" : "day");
       if (!window.mbScene) {
         if (document.getElementById("scene-code")) return;
         var script = el("script");

@@ -800,6 +800,14 @@ a.kv {
   --stage-bg: #1c3a3e;
 }
 
+.nt-stage[data-scene="roses-day"][data-bg="solid"] {
+  --stage-bg: #bfe3f7;
+}
+
+.nt-stage[data-scene="roses-night"][data-bg="solid"] {
+  --stage-bg: #1d3350;
+}
+
 .nt-stage[data-scene$="-day"][data-bg="solid"] .nt-stage-page {
   --text-primary: var(--scene-day-text, #54364a);
   --text-secondary: var(--scene-day-soft, #8d6b80);

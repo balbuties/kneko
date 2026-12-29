@@ -13,7 +13,7 @@
   var ICON_PRIVATE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5h12M4.3 7.5 5.4 3.5h5.2l1.1 4M7.2 11.2h1.6"/><circle cx="5.2" cy="11.2" r="2"/><circle cx="10.8" cy="11.2" r="2"/></svg>';
   var MAX_WALLPAPER_BYTES = 8 * 1024 * 1024;
 
-  var SCENES = ["auto", "none", "cream", "mint", "night", "own1", "own2", "own3"];
+  var SCENES = ["auto", "none", "cream", "mint", "night", "own1", "own2", "own3", "own4"];
   var MAX_RING = 8;
 
   var DEFAULT_PREFS = {

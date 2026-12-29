@@ -629,6 +629,7 @@ pub enum NtpScene {
     Own1,
     Own2,
     Own3,
+    Own4,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
