@@ -58,7 +58,7 @@ pub struct Look {
     pub center: [f32; 2],
     #[serde(default)]
     pub backdrop: Backdrop,
-    /// She minds being left: a bookmark opens a moment later, and she still sulks on return.
+    /// She minds being left: a bookmark opens a moment later, so that her face is seen.
     #[serde(default)]
     pub sulks: bool,
 }

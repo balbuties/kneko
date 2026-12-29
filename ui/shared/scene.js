@@ -503,7 +503,8 @@
     return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0;
   }
 
-  function drawLamp(c, image, atX, atY, far, night) {
+  // `lit`: x, y and radius of a second light, or null.
+  function drawLamp(c, image, atX, atY, far, night, lit) {
     var w = image.width;
     var h = image.height;
     var near = far * 0.3;
@@ -516,6 +517,8 @@
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         var away = Math.sqrt((x - atX) * (x - atX) + (y - atY) * (y - atY));
+        // Clear, not warm: her own colours show.
+        if (lit) away = Math.min(away, near + Math.max(0, Math.sqrt((x - lit[0]) * (x - lit[0]) + (y - lit[1]) * (y - lit[1])) - lit[2]));
         var grain = DITHER[(y & 3) * 4 + (x & 3)];
         if (away < near) {
           out[y * w + x] = warm[Math.min(WARM_STEPS, Math.floor((1 - away / near) * WARM_STEPS + grain))];
@@ -558,7 +561,6 @@
     var hovered = false;
     var timer = 0;
     var leaving = 0;
-    var wasLeft = false;
     var frame = 0;
     var pointer = null;
     var drawnFace = "";
@@ -647,7 +649,7 @@
       var her = face.getBoundingClientRect();
       var at = pointer || [her.left + her.width / 2, her.top + her.height / 2];
       var far = Math.max(250, Math.min(area.width, area.height) * 0.5) / cell;
-      drawLamp(context(lamp), lampImage, Math.floor((at[0] - area.left) / cell), Math.floor((at[1] - area.top) / cell), far, opts.night);
+      drawLamp(context(lamp), lampImage, Math.floor((at[0] - area.left) / cell), Math.floor((at[1] - area.top) / cell), far, opts.night, sulking() ? [(her.left - area.left + her.width * opts.own.center[0]) / cell, (her.top - area.top + her.height * opts.own.center[1]) / cell, her.width * 0.32 / cell] : null);
     }
 
     function follow() {
@@ -680,9 +682,15 @@
       drawLight();
     }
 
+    // Her mad face is for the moment in which the pointer is on a bookmark: it needs a light of its own.
+    function sulking() { return blush === 2 && !!opts.own && !!opts.own.sulks; }
+
     function setBlush(level) {
+      if (!opts) return;
+      var before = sulking();
       blush = level;
       drawFace();
+      if (opts.light && sulking() !== before) drawLight();
     }
 
     // Very shy for a moment, then calm again.
@@ -732,7 +740,6 @@
           shy();
           clearTimeout(leaving);
           leaving = setTimeout(function () {
-            wasLeft = true;
             hooks.open(link, false);
           }, SULK);
         });
@@ -793,10 +800,6 @@
           resized.observe(root);
         }
         renderLinks(next.links);
-        if (first && wasLeft) {
-          wasLeft = false;
-          if (next.own && next.own.sulks) shy();
-        }
         drawFace();
         drawField();
         drawLight();
