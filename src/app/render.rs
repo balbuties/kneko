@@ -5,9 +5,10 @@ use serde::Serialize;
 
 use super::{Browser, is_new_tab, is_web, search_engine_display_name};
 use crate::branding;
+use crate::characters::{Character, Colors, Part};
 use crate::config::{NewTabPrefs, NtpScene, QuickLink, Theme};
 use crate::energy::PowerStatus;
-use crate::looks::Look;
+use crate::looks::{self, Look};
 use crate::navigation::{self, SearchEngine, Security};
 use crate::protocol;
 use crate::storage::{Bookmark, DownloadState};
@@ -66,6 +67,23 @@ pub(super) struct LookInfo<'a> {
     url: String,
     #[serde(flatten)]
     look: &'a Look,
+    /// Only for a downloaded character: her background and the colours of the page.
+    tiles: Option<Tiles>,
+    colors: Option<&'a Colors>,
+}
+
+#[derive(Serialize)]
+struct Tiles {
+    day: String,
+    night: String,
+}
+
+impl<'a> LookInfo<'a> {
+    fn downloaded(id: String, c: &'a Character) -> Self {
+        let url = |part| protocol::character_url(&c.id, c.version, part);
+        let tiles = Tiles { day: url(Part::Day), night: url(Part::Night) };
+        Self { id, url: url(Part::Picture), look: &c.look, tiles: Some(tiles), colors: Some(&c.colors) }
+    }
 }
 
 #[derive(Serialize)]
@@ -178,9 +196,22 @@ impl Browser {
         }
     }
 
+    /// The characters to choose from, in the order in which they joined the project.
     pub(super) fn look_infos(&self) -> Vec<LookInfo<'_>> {
-        let info = |(slot, look)| LookInfo { id: format!("own{slot}"), url: protocol::look_url(slot), look };
-        self.looks.iter().map(|(slot, look)| info((*slot, look))).collect()
+        // A newer version of one that came with the program stands in its place.
+        let built_in = self.looks.iter().map(|(slot, look)| {
+            let id = format!("own{slot}");
+            let info = match looks::id_of(*slot).and_then(|name| self.characters.get(name)) {
+                Some(newer) => LookInfo::downloaded(id, newer),
+                None => LookInfo { id, url: protocol::look_url(*slot), look, tiles: None, colors: None },
+            };
+            (looks::place_of(*slot), info)
+        });
+        let others = self.characters.installed.iter().filter(|c| looks::slot_of(&c.id).is_none());
+        let others = others.map(|c| (c.place, LookInfo::downloaded(format!("pack:{}", c.id), c)));
+        let mut all: Vec<_> = built_in.chain(others).collect();
+        all.sort_by_key(|(place, _)| *place);
+        all.into_iter().map(|(_, info)| info).collect()
     }
 
     /// Push the top bar state if anything changed since the last push.

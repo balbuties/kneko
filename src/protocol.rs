@@ -12,6 +12,7 @@ use wry::http::{Request, Response, StatusCode, header};
 
 use crate::assets::Packed;
 use crate::branding::PROTOCOL_SCHEME;
+use crate::characters::{self, Part};
 use crate::i18n;
 use crate::packed;
 
@@ -191,6 +192,11 @@ pub fn wallpaper_url(version: u64) -> String {
 /// URL of one of the person's own New Tab pictures (`looks.rs`).
 pub fn look_url(slot: u8) -> String {
     load_url_for(WALLPAPER_HOST, &format!("/look-{slot}"))
+}
+
+/// URL of a picture of a downloaded character (`characters.rs`).
+pub fn character_url(id: &str, version: u32, part: Part) -> String {
+    load_url_for(WALLPAPER_HOST, &format!("/character/{id}/{version}/{}", part.name()))
 }
 
 /// Origin of the favicon host as it appears in CSP source lists.
@@ -484,6 +490,18 @@ pub fn look_slot_of(uri: &str) -> Option<u8> {
     (host == WALLPAPER_HOST && (1..=crate::looks::SLOTS).contains(&slot)).then_some(slot)
 }
 
+/// If `uri` is a request for a picture of a downloaded character, returns its id and which one.
+pub fn character_part_of(uri: &str) -> Option<(String, Part)> {
+    let (host, path) = split_internal(uri)?;
+    let mut parts = path.strip_prefix("/character/")?.split('/');
+    let (id, version, part) = (parts.next()?, parts.next()?, Part::parse(parts.next()?)?);
+    let known = host == WALLPAPER_HOST
+        && parts.next().is_none()
+        && characters::is_valid_id(id)
+        && version.parse::<u32>().is_ok();
+    known.then(|| (id.to_string(), part))
+}
+
 /// Response for the optional New Tab wallpaper (or 404).
 pub fn wallpaper_response(data: Option<(String, Vec<u8>)>) -> Response<Cow<'static, [u8]>> {
     let Some((mime, bytes)) = data else {
@@ -731,6 +749,15 @@ mod tests {
             assert_eq!(look_slot_of(&load_url_for(host, path)), None, "{host}{path}");
         }
         assert_eq!(look_slot_of("https://example.com/look-1"), None);
+        for part in Part::ALL {
+            let url = character_url("reze-2", 3, part);
+            assert_eq!(character_part_of(&url), Some(("reze-2".to_string(), part)));
+            assert!(!loads_in_internal_view(&url) && look_slot_of(&url).is_none());
+        }
+        for path in ["/character/../1/day", "/character/reze/x/day", "/character/reze/1/info", "/character/reze/1/day/x", "/character/reze"] {
+            assert_eq!(character_part_of(&load_url_for(WALLPAPER_HOST, path)), None, "{path}");
+        }
+        assert_eq!(character_part_of("https://example.com/character/reze/1/day"), None);
         assert_eq!(get(&load_url_for("chrome", "/shared/scene.js")).status(), StatusCode::OK);
     }
 

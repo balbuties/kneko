@@ -1180,6 +1180,7 @@ impl Browser {
         if let Some(v) = &self.vault {
             let _ = v.wipe_all();
         }
+        self.forget_characters();
         self.apply_config(Config::default());
 
         self.clearing = Some(ClearJob { reply, pending: 2, ok: true, is_factory_reset: true });

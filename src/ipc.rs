@@ -418,6 +418,16 @@ pub enum IpcMessage {
         data_url: String,
     },
     ClearNewTabWallpaper,
+    /// The list of characters to download was opened.
+    ListCharacters,
+    /// Download one of the list, or its newer version.
+    GetCharacter {
+        id: String,
+    },
+    /// Delete a downloaded one.
+    RemoveCharacter {
+        id: String,
+    },
     // --- tab groups, split view, tab search, hover card ---------------------
     CreateTabGroup {
         tab_id: TabId,
@@ -1040,6 +1050,9 @@ pub fn is_allowed(cap: Capability, msg: &IpcMessage) -> bool {
                 | M::SaveNotes { .. }
                 | M::SetNewTabWallpaper { .. }
                 | M::ClearNewTabWallpaper
+                | M::ListCharacters
+                | M::GetCharacter { .. }
+                | M::RemoveCharacter { .. }
                 | M::CreateTabGroup { .. }
                 | M::RenameTabGroup { .. }
                 | M::SetTabGroupColor { .. }
@@ -1466,6 +1479,9 @@ mod tests {
             r#"{"cmd":"newTabShown","id":1}"#,
             r#"{"cmd":"setNewTabWallpaper","dataUrl":"data:image/png;base64,AA=="}"#,
             r#"{"cmd":"clearNewTabWallpaper"}"#,
+            r#"{"cmd":"listCharacters"}"#,
+            r#"{"cmd":"getCharacter","id":"reze"}"#,
+            r#"{"cmd":"removeCharacter","id":"reze"}"#,
             r#"{"cmd":"reloadWithoutProtections"}"#,
             r#"{"cmd":"previewBrowser","browserId":"chrome:Default"}"#,
             r#"{"cmd":"importFromBrowserV3","browserId":"chrome:Default"}"#,

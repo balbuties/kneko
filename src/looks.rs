@@ -1,4 +1,4 @@
-//! The pixel pictures for the New Tab page: three that come with the program (`assets/looks`), and a
+//! The pixel pictures for the New Tab page: four that come with the program (`assets/looks`), and a
 //! person's own in their places. An own one is two files in the profile, `looks/<n>.png` and
 //! `looks/<n>.json`, and never leaves the computer.
 //!
@@ -13,12 +13,20 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 /// How many pictures there are at most.
-pub const SLOTS: u8 = 3;
+pub const SLOTS: u8 = 4;
+/// States of the changing part, for day and for night each.
+pub const STATES: u32 = 19;
+/// Their names in the list of characters to download, by slot, and the version that is built in.
+const BUILT_IN_IDS: [&str; SLOTS as usize] = ["reze", "reze-2", "sandrone-1", "sandrone-2"];
+pub const BUILT_IN_VERSION: u32 = 1;
+/// Their places in that list, which has the order in which all characters joined the project.
+const BUILT_IN_PLACES: [u32; SLOTS as usize] = [0, 1, 3, 4];
 /// Those that come with the program: description and sheet.
 const BUILT_IN: [(&[u8], &[u8]); SLOTS as usize] = [
     (include_bytes!("../assets/looks/1.json"), include_bytes!("../assets/looks/1.png")),
     (include_bytes!("../assets/looks/2.json"), include_bytes!("../assets/looks/2.png")),
     (include_bytes!("../assets/looks/3.json"), include_bytes!("../assets/looks/3.png")),
+    (include_bytes!("../assets/looks/4.json"), include_bytes!("../assets/looks/4.png")),
 ];
 /// A sheet of the largest size is far below this.
 const MAX_PICTURE: u64 = 1024 * 1024;
@@ -33,6 +41,10 @@ pub enum Backdrop {
     Plain,
     /// A field of grass and flowers.
     Meadow,
+    /// Cream roses on light blue.
+    Roses,
+    /// The background of a downloaded character (`characters.rs`).
+    Picture,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -48,10 +60,13 @@ pub struct Look {
     pub center: [f32; 2],
     #[serde(default)]
     pub backdrop: Backdrop,
+    /// She minds being left: a bookmark opens a moment later, so that her face is seen.
+    #[serde(default)]
+    pub sulks: bool,
 }
 
 impl Look {
-    fn is_valid(&self) -> bool {
+    pub(crate) fn is_valid(&self) -> bool {
         let [x, y, w, h] = self.patch.map(u32::from);
         let size = u32::from(self.size);
         (16..=256).contains(&size)
@@ -61,6 +76,21 @@ impl Look {
             && y + h <= size
             && self.center.iter().all(|c| (0.0..=1.0).contains(c))
     }
+}
+
+/// The slot of the built-in character with this name in the list.
+pub fn slot_of(id: &str) -> Option<u8> {
+    BUILT_IN_IDS.iter().position(|built_in| *built_in == id).map(|at| at as u8 + 1)
+}
+
+/// The name in the list of the character in this slot.
+pub fn id_of(slot: u8) -> Option<&'static str> {
+    BUILT_IN_IDS.get(usize::from(slot.checked_sub(1)?)).copied()
+}
+
+/// The place in the list of the character in this slot.
+pub fn place_of(slot: u8) -> u32 {
+    slot.checked_sub(1).and_then(|at| BUILT_IN_PLACES.get(usize::from(at)).copied()).unwrap_or(u32::MAX)
 }
 
 fn read_limited(path: &Path, limit: u64) -> Option<Vec<u8>> {
@@ -127,7 +157,7 @@ mod tests {
         assert!(own(&dir, 1).is_none(), "no picture yet");
         fs::write(file(&dir, 1, "png"), PNG_SIGNATURE).unwrap();
         let found = load(&dir);
-        assert_eq!(found.len(), 3, "the other places keep the pictures of the program");
+        assert_eq!(found.len(), usize::from(SLOTS), "the other places keep the pictures of the program");
         assert_eq!((found[0].0, found[0].1.name.as_str()), (1, "Mine"));
         assert_eq!(found[0].1.backdrop, Backdrop::Meadow);
 
@@ -151,8 +181,9 @@ mod tests {
         let nowhere = Path::new("no such folder");
         let found = load(nowhere);
         let names: Vec<_> = found.iter().map(|(slot, look)| (*slot, look.name.as_str())).collect();
-        assert_eq!(names, [(1, "Reze"), (2, "Reze 2"), (3, "Sandrone")]);
+        assert_eq!(names, [(1, "Reze"), (2, "Reze 2"), (3, "Sandrone 1"), (4, "Sandrone 2")]);
         for (slot, look) in found {
+            assert_eq!(id_of(slot).and_then(slot_of), Some(slot));
             assert!(look.is_valid(), "{slot}");
             let sheet = picture(nowhere, slot).unwrap();
             assert!(sheet.starts_with(PNG_SIGNATURE) && sheet.len() as u64 <= MAX_PICTURE, "{slot}");

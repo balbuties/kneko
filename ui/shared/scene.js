@@ -17,6 +17,8 @@
   // States of the changing part in the sheet of a person's own picture, for day and for night.
   var SHY_STATE = 18;
   var STATES = 19;
+  // How long a bookmark waits (ms) when she sulks, so that her face is seen before the page covers it.
+  var SULK = 500;
 
   // A plain canvas in memory: these pictures are tiny, and the graphics card would keep copies.
   function context(canvas) {
@@ -238,7 +240,7 @@
   }
 
   // ------------------------------------------------------------------
-  // Behind her: stars, or a field of flowers. The same each time.
+  // Behind her: stars, a field of flowers, or roses. The same each time.
   // ------------------------------------------------------------------
 
   function steadyRandom() {
@@ -357,6 +359,138 @@
     }
   }
 
+  // Cream roses with their leaves on light blue.
+  function drawRoses(c, w, h, night) {
+    var random = steadyRandom();
+    // Petals from their edge inwards (light, middle, shade, line), then the heart, the leaves and the shadow.
+    var cream = ["#fffdf4", "#fbf1d9", "#ecdcb6", "#cfb98a"];
+    var warm = ["#fff4d3", "#f7e2ac", "#e6c987", "#c39d5a"];
+    var leaf = ["#a5d692", "#74b56f", "#4c8d5a"];
+    var ground = night ? "#1d3350" : "#bfe3f7";
+    var under = night ? "#14253d" : "#8fc0de";
+    if (night) {
+      cream = ["#f0e6d6", "#d8ccbc", "#b0a4a2", "#79718a"];
+      warm = ["#e8d5ae", "#cdb588", "#a58c68", "#7c6858"];
+      leaf = ["#5f9180", "#3f6f69", "#2b5257"];
+    }
+    function dot(x, y, color) {
+      c.fillStyle = color;
+      c.fillRect(x, y, 1, 1);
+    }
+    c.fillStyle = ground;
+    c.fillRect(0, 0, w, h);
+
+    // Soft light in the blue.
+    var n;
+    var air = night ? ["#223b5b", "#192d48"] : ["#cdeafa", "#b2dbf2"];
+    for (n = w * h / 70; n > 0; n--) {
+      c.fillStyle = air[Math.floor(random() * 2)];
+      c.fillRect(Math.floor(random() * w), Math.floor(random() * h), 2 + Math.floor(random() * 3), 1);
+    }
+
+    // `paint(x, y, color)` gets every pixel of the shape, so that its shadow can be drawn first.
+    function drawLeaf(paint, x, y, angle, length) {
+      var dx = Math.cos(angle);
+      var dy = Math.sin(angle);
+      for (var j = -length; j <= length; j++) {
+        for (var i = -length; i <= length; i++) {
+          var along = (i * dx + j * dy) / length;
+          var side = j * dx - i * dy;
+          if (along < 0 || along > 1) continue;
+          var wide = length * 0.36 * Math.sin(Math.PI * Math.pow(along, 0.8));
+          if (Math.abs(side) > wide) continue;
+          paint(x + i, y + j, Math.abs(side) < 0.5 ? leaf[2] : side < 0 ? leaf[0] : leaf[1]);
+        }
+      }
+    }
+    function drawPetals(paint, x, y, r, turn, count, away, size, colors) {
+      for (var k = 0; k < count; k++) {
+        var angle = turn + k * 6.283 / count;
+        var dx = Math.cos(angle);
+        var dy = Math.sin(angle);
+        var reach = Math.ceil(r * (away + size));
+        for (var j = -reach; j <= reach; j++) {
+          for (var i = -reach; i <= reach; i++) {
+            var px = i - dx * r * away;
+            var py = j - dy * r * away;
+            var far = Math.hypot(px, py) / (r * size);
+            if (far > 1) continue;
+            var out = (px * dx + py * dy) / (r * size);
+            var rim = 1 - 1.25 / (r * size);
+            paint(x + i, y + j, colors[far > rim ? (out > 0.3 ? 0 : 3) : out > 0.15 ? 1 : 2]);
+          }
+        }
+      }
+    }
+    function drawRose(paint, x, y, r, turn) {
+      drawPetals(paint, x, y, r, turn, 5, 0.55, 0.52, cream);
+      drawPetals(paint, x, y, r, turn + 0.7, 5, 0.32, 0.4, cream);
+      drawPetals(paint, x, y, r, turn + 0.2, 3, 0.15, 0.27, warm);
+      // The rolled heart.
+      var heart = Math.max(1.5, r * 0.2);
+      for (var j = -Math.ceil(heart); j <= heart; j++) {
+        for (var i = -Math.ceil(heart); i <= heart; i++) {
+          var far = Math.hypot(i, j);
+          if (far <= heart) paint(x + i, y + j, warm[(Math.floor(far * 0.9 + Math.atan2(j, i) / 6.283 + 1) % 2) ? 3 : 1]);
+        }
+      }
+    }
+
+    var step = 34;
+    var roses = [];
+    for (var ry = 0; ry < h + step; ry += step) {
+      for (var rx = (ry / step) % 2 ? -step / 2 : 0; rx < w + step; rx += step) {
+        roses.push([Math.floor(rx + random() * 14), Math.floor(ry + random() * 14), random() < 0.62 ? 10 + random() * 5 : 5 + random() * 2, random() * 6.283]);
+      }
+    }
+    roses.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (f) {
+      function whole(paint) {
+        for (var k = 0; k < 3; k++) drawLeaf(paint, f[0], f[1], f[3] + 0.4 + k * 2.1, Math.round(f[2] * 1.5));
+        drawRose(paint, f[0], f[1], f[2], f[3]);
+      }
+      whole(function (x, y) { dot(x + 1, y + 2, under); });
+      whole(dot);
+    });
+
+    // Loose petals, and small lights as between the roses of a garden.
+    for (n = w * h / 700; n > 0; n--) {
+      var lx = Math.floor(random() * w);
+      var ly = Math.floor(random() * h);
+      dot(lx, ly, cream[0]);
+      dot(lx + 1, ly, cream[1]);
+      dot(lx + 1, ly + 1, cream[2]);
+    }
+    for (n = w * h / (night ? 1300 : 2200); n > 0; n--) {
+      var gx = Math.floor(random() * w);
+      var gy = Math.floor(random() * h);
+      c.fillStyle = night ? "#8b8f7a" : "#fff6c9";
+      c.fillRect(gx - 1, gy, 3, 1);
+      c.fillRect(gx, gy - 1, 1, 3);
+      dot(gx, gy, night ? "#fff3a6" : "#ffffff");
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // The background of a downloaded character repeats over the page.
+  // ------------------------------------------------------------------
+
+  function drawTiles(c, w, h, tile) {
+    for (var y = 0; y < h; y += tile.height) {
+      for (var x = 0; x < w; x += tile.width) c.drawImage(tile, x, y);
+    }
+  }
+
+  // The colours of the page around her, instead of those in the style sheet.
+  function setColors(el, own) {
+    ["day", "night"].forEach(function (time) {
+      var c = own && own.colors ? own.colors[time] : null;
+      [["", "background"], ["-text", "text"], ["-soft", "soft"], ["-surface", "surface"], ["-hover", "line"], ["-line", "line"], ["-line-strong", "soft"], ["-accent", "accent"]].forEach(function (p) {
+        if (c) el.style.setProperty("--scene-" + time + p[0], c[p[1]]);
+        else el.style.removeProperty("--scene-" + time + p[0]);
+      });
+    });
+  }
+
   // ------------------------------------------------------------------
   // The pointer as a lamp: dark far away, clear and warm near it
   // ------------------------------------------------------------------
@@ -369,7 +503,8 @@
     return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0;
   }
 
-  function drawLamp(c, image, atX, atY, far, night) {
+  // `lit`: x, y and radius of a second light, or null.
+  function drawLamp(c, image, atX, atY, far, night, lit) {
     var w = image.width;
     var h = image.height;
     var near = far * 0.3;
@@ -382,6 +517,8 @@
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
         var away = Math.sqrt((x - atX) * (x - atX) + (y - atY) * (y - atY));
+        // Clear, not warm: her own colours show.
+        if (lit) away = Math.min(away, near + Math.max(0, Math.sqrt((x - lit[0]) * (x - lit[0]) + (y - lit[1]) * (y - lit[1])) - lit[2]));
         var grain = DITHER[(y & 3) * 4 + (x & 3)];
         if (away < near) {
           out[y * w + x] = warm[Math.min(WARM_STEPS, Math.floor((1 - away / near) * WARM_STEPS + grain))];
@@ -417,10 +554,13 @@
     var opts = null; // what the page shows now; null while it is hidden
     var sheet = null;
     var sheetUrl = "";
+    var tile = null;
+    var tileUrl = "";
     var look = [0, 0];
     var blush = 0;
     var hovered = false;
     var timer = 0;
+    var leaving = 0;
     var frame = 0;
     var pointer = null;
     var drawnFace = "";
@@ -431,11 +571,16 @@
     var resized = new ResizeObserver(onResize);
 
     function gridSize() { return opts.own ? opts.own.size : GRID; }
-    function meadow() { return !!opts.own && opts.own.backdrop === "meadow"; }
+    // "meadow", "roses", "picture" (it came with her) or "plain": the flat colour, with stars by night.
+    function backdrop() {
+      var name = opts.own && opts.own.backdrop;
+      if (name === "picture") return opts.own.tiles ? name : "plain";
+      return name === "meadow" || name === "roses" ? name : "plain";
+    }
 
     // Width of one drawn pixel on the screen.
     function cellSize() {
-      return meadow() ? Math.max(1, face.getBoundingClientRect().width / gridSize()) : 4;
+      return backdrop() !== "plain" ? Math.max(1, face.getBoundingClientRect().width / gridSize()) : 4;
     }
 
     function drawFace() {
@@ -447,13 +592,30 @@
       else drawGirl(face, GIRLS[opts.scene], blush === 2 ? [-1, 1] : look, blush);
     }
 
+    // True once the background that came with her can be drawn.
+    function hasTile() {
+      var url = opts.own.tiles[opts.night ? "night" : "day"];
+      if (url === tileUrl) return !!tile;
+      tile = null;
+      tileUrl = url;
+      var picture = new Image();
+      picture.onload = function () {
+        if (tileUrl !== url || !opts) return;
+        tile = picture;
+        drawField();
+      };
+      picture.src = url;
+      return false;
+    }
+
     function drawField() {
-      var empty = !opts.backdrop || (!meadow() && !opts.night);
+      if (opts.backdrop && backdrop() === "picture" && !hasTile()) return;
+      var empty = !opts.backdrop || (backdrop() === "plain" && !opts.night);
       var area = root.getBoundingClientRect();
       var cell = cellSize();
       var w = empty ? 0 : Math.ceil(area.width / cell);
       var h = empty ? 0 : Math.ceil(area.height / cell);
-      var key = [w, h, opts.night, meadow()].join();
+      var key = [w, h, opts.night, backdrop(), backdrop() === "picture" ? tileUrl : ""].join();
       if (key === drawnField) return;
       drawnField = key;
       field.width = w;
@@ -461,7 +623,9 @@
       if (empty) return;
       field.style.width = w * cell + "px";
       field.style.height = h * cell + "px";
-      if (meadow()) drawMeadow(context(field), w, h, opts.night);
+      if (backdrop() === "meadow") drawMeadow(context(field), w, h, opts.night);
+      else if (backdrop() === "roses") drawRoses(context(field), w, h, opts.night);
+      else if (backdrop() === "picture") drawTiles(context(field), w, h, tile);
       else drawStars(context(field), w, h);
     }
 
@@ -485,7 +649,7 @@
       var her = face.getBoundingClientRect();
       var at = pointer || [her.left + her.width / 2, her.top + her.height / 2];
       var far = Math.max(250, Math.min(area.width, area.height) * 0.5) / cell;
-      drawLamp(context(lamp), lampImage, Math.floor((at[0] - area.left) / cell), Math.floor((at[1] - area.top) / cell), far, opts.night);
+      drawLamp(context(lamp), lampImage, Math.floor((at[0] - area.left) / cell), Math.floor((at[1] - area.top) / cell), far, opts.night, sulking() ? [(her.left - area.left + her.width * opts.own.center[0]) / cell, (her.top - area.top + her.height * opts.own.center[1]) / cell, her.width * 0.32 / cell] : null);
     }
 
     function follow() {
@@ -518,9 +682,15 @@
       drawLight();
     }
 
+    // Her mad face is for the moment in which the pointer is on a bookmark: it needs a light of its own.
+    function sulking() { return blush === 2 && !!opts.own && !!opts.own.sulks; }
+
     function setBlush(level) {
+      if (!opts) return;
+      var before = sulking();
       blush = level;
       drawFace();
+      if (opts.light && sulking() !== before) drawLight();
     }
 
     // Very shy for a moment, then calm again.
@@ -562,7 +732,16 @@
         a.addEventListener("click", function (e) {
           e.preventDefault();
           if (e.detail === 0) shy();
-          hooks.open(link, e.ctrlKey || e.metaKey);
+          var inBackground = e.ctrlKey || e.metaKey;
+          if (inBackground || !opts || !opts.own || !opts.own.sulks) {
+            hooks.open(link, inBackground);
+            return;
+          }
+          shy();
+          clearTimeout(leaving);
+          leaving = setTimeout(function () {
+            hooks.open(link, false);
+          }, SULK);
         });
         a.addEventListener("auxclick", function (e) {
           if (e.button !== 1) return;
@@ -596,10 +775,11 @@
       // next: scene, own (or null), night, light, backdrop (hers, not a picture or gradient), links
       show: function (next) {
         var first = !opts;
-        var changed = first || opts.scene !== next.scene;
+        // The address changes with a newer version of her.
+        var changed = first || opts.scene !== next.scene || (next.own ? next.own.url : "") !== sheetUrl;
         opts = next;
         box.hidden = false;
-        root.dataset.scene = meadow() ? "meadow" : "plain";
+        root.dataset.scene = backdrop();
         root.dataset.sceneMode = next.night ? "night" : "day";
         root.toggleAttribute("data-scene-light", next.light);
         if (changed) {
@@ -610,6 +790,7 @@
           drawnFace = "";
           look = [0, 0];
           loadSheet(next.own);
+          setColors(root, next.own);
         }
         if (first) {
           clearTimeout(timer);
@@ -629,11 +810,13 @@
         opts = null;
         box.hidden = true;
         clearTimeout(timer);
+        clearTimeout(leaving); // it would open in the tab that is shown now
         window.removeEventListener("pointermove", onPointer);
         resized.disconnect();
         [face, lamp, field].forEach(function (c) { c.width = c.height = 0; });
-        lampImage = sheet = null;
-        drawnFace = drawnField = sheetUrl = "";
+        lampImage = sheet = tile = null;
+        drawnFace = drawnField = sheetUrl = tileUrl = "";
+        setColors(root, null);
         delete root.dataset.scene;
         delete root.dataset.sceneMode;
         delete root.dataset.sceneSize;
@@ -644,6 +827,7 @@
 
   window.mbScene = {
     create: create,
+    setColors: setColors,
     // Her picture alone, for the preview in Settings.
     paint: function (canvas, scene, own, night) {
       if (!own) {

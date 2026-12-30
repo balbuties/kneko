@@ -850,8 +850,8 @@
     // The person's own pictures come after the characters that everyone has.
     var sceneSelect = $("nt-scene-row").querySelector("select");
     function renderSceneChoice() {
+      sceneSelect.querySelectorAll('[value^="own"], [value^="pack:"]').forEach(function (old) { old.remove(); });
       state.looks.forEach(function (look) {
-        if (sceneSelect.querySelector('[value="' + look.id + '"]')) return;
         var option = el("option", "", look.name || MB.t("newtab.sceneOwn", { n: look.id.slice(3) }));
         option.value = look.id;
         sceneSelect.appendChild(option);
@@ -862,7 +862,7 @@
     function sceneShown() {
       var scene = config.newTab.scene;
       var own = state.looks.map(function (l) { return l.id; });
-      if (own.indexOf(scene) >= 0 || (scene !== "auto" && scene.indexOf("own") !== 0)) return scene;
+      if (own.indexOf(scene) >= 0 || (scene !== "auto" && !/^(own|pack:)/.test(scene))) return scene;
       return own[0] || "cream";
     }
     for (var tile = 0; tile < 8; tile++) {
@@ -884,7 +884,7 @@
       var own = state.looks.filter(function (l) { return l.id === who; })[0] || null;
       var dark = getComputedStyle(document.documentElement).colorScheme === "dark";
       var night = nt.sceneMode === "night" || (nt.sceneMode === "auto" && dark);
-      stage.dataset.scene = (own && own.backdrop === "meadow" ? "meadow-" : "plain-") + (night ? "night" : "day");
+      stage.dataset.scene = (own && /^(meadow|roses)$/.test(own.backdrop) ? own.backdrop + "-" : "plain-") + (night ? "night" : "day");
       if (!window.mbScene) {
         if (document.getElementById("scene-code")) return;
         var script = el("script");
@@ -894,7 +894,8 @@
         document.head.appendChild(script);
         return;
       }
-      var key = who + night;
+      window.mbScene.setColors(stage, own);
+      var key = who + night + (own ? own.url : "");
       if (key === paintedScene) return;
       paintedScene = key;
       window.mbScene.paint($("nt-pv-face"), who, own, night);

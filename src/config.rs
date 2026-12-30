@@ -614,8 +614,8 @@ pub enum NtpLinkShape {
 }
 
 /// Who is in the middle of the New Tab page.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(from = "String", into = "String")]
 pub enum NtpScene {
     /// Nobody chosen yet: the first of the pictures, else Cream.
     #[default]
@@ -629,6 +629,46 @@ pub enum NtpScene {
     Own1,
     Own2,
     Own3,
+    Own4,
+    /// A downloaded character, by its id (see `characters.rs`).
+    Pack(String),
+}
+
+impl From<String> for NtpScene {
+    /// A name from a newer version is like nobody chosen.
+    fn from(name: String) -> Self {
+        match name.as_str() {
+            "none" => Self::None,
+            "cream" => Self::Cream,
+            "mint" => Self::Mint,
+            "night" => Self::Night,
+            "own1" => Self::Own1,
+            "own2" => Self::Own2,
+            "own3" => Self::Own3,
+            "own4" => Self::Own4,
+            other => match other.strip_prefix("pack:") {
+                Some(id) if crate::characters::is_valid_id(id) => Self::Pack(id.to_string()),
+                _ => Self::Auto,
+            },
+        }
+    }
+}
+
+impl From<NtpScene> for String {
+    fn from(scene: NtpScene) -> Self {
+        match scene {
+            NtpScene::Auto => "auto".into(),
+            NtpScene::None => "none".into(),
+            NtpScene::Cream => "cream".into(),
+            NtpScene::Mint => "mint".into(),
+            NtpScene::Night => "night".into(),
+            NtpScene::Own1 => "own1".into(),
+            NtpScene::Own2 => "own2".into(),
+            NtpScene::Own3 => "own3".into(),
+            NtpScene::Own4 => "own4".into(),
+            NtpScene::Pack(id) => format!("pack:{id}"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -1275,6 +1315,11 @@ impl Paths {
         self.data_dir.join("looks")
     }
 
+    /// Downloaded characters for the New Tab page.
+    pub fn characters_dir(&self) -> PathBuf {
+        self.data_dir.join("characters")
+    }
+
     pub fn adblock_cache_file(&self) -> PathBuf {
         self.filters_dir().join("engine.bin")
     }
@@ -1417,7 +1462,7 @@ mod tests {
             let json = format!(r#"{{"newTab":{{"scene":"{chosen}","hideCustomizeTrigger":true}}}}"#);
             let mut c: Config = serde_json::from_str(&json).unwrap();
             c.sanitize();
-            assert_eq!((c.new_tab.scene, c.new_tab.hide_customize_button), (then, false));
+            assert_eq!((c.new_tab.scene.clone(), c.new_tab.hide_customize_button), (then, false));
             assert!(!serde_json::to_string(&c).unwrap().contains("hideCustomizeTrigger"));
         }
         let mut chosen: Config = serde_json::from_str(r#"{"newTab":{"scene":"cream"}}"#).unwrap();
@@ -1425,6 +1470,12 @@ mod tests {
         assert_eq!(chosen.new_tab.scene, NtpScene::Cream);
         let own: NewTabPrefs = serde_json::from_str(r#"{"scene":"own2","sceneMode":"night","sceneLight":true}"#).unwrap();
         assert_eq!((own.scene, own.scene_mode, own.scene_light), (NtpScene::Own2, NtpSceneMode::Night, true));
+        for name in ["auto", "none", "cream", "mint", "night", "own1", "own2", "own3", "own4", "pack:sandrone-bouquet"] {
+            assert_eq!(String::from(NtpScene::from(name.to_string())), name);
+        }
+        for bad in ["pack:", "pack:../x", "own9", "future"] {
+            assert_eq!(NtpScene::from(bad.to_string()), NtpScene::Auto, "{bad}");
+        }
     }
 
     #[test]

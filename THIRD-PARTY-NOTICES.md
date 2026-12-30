@@ -10,8 +10,8 @@ they are under the Mozilla Public License 2.0, whose text is at
 
 ## Pictures of characters (not under the MIT License)
 
-The pixel pictures in `assets/looks` (Reze, Reze 2 and Sandrone) are fan art, made for a hobby and not
-for money. Reze is a character of the manga *Chainsaw Man* by Tatsuki Fujimoto, Sandrone one of the game
+The pixel pictures in `assets/looks` and `characters` (Reze, Reze 2, every Sandrone, Nakiri Alice, Senjougahara Hitagi and Dehya) are fan art, made for a hobby and not
+for money. Reze is a character of the manga *Chainsaw Man* by Tatsuki Fujimoto, Nakiri Alice of the manga *Food Wars!: Shokugeki no Soma* by Yuto Tsukuda and Shun Saeki, Senjougahara Hitagi of the novels *Monogatari* by Nisio Isin, Sandrone and Dehya of the game
 *Genshin Impact* by HoYoverse. The characters and the artwork the pictures are based on belong to their
 creators, who have nothing to do with Kneko. The MIT License of this project does **not** cover these pictures. If one of them is
 yours and you want it credited or removed, please [open an issue](https://github.com/balbuties/kneko/issues).
