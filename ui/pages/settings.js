@@ -2420,7 +2420,9 @@
         return;
       }
       if (fromFile) {
-        setStatus($("files-status"), MB.t("settings.migration.jsonImported"), "ok");
+        var restored = MB.t("settings.migration.jsonImported");
+        if (msg.rulesOff) restored += " " + MB.t("settings.migration.rulesOff");
+        setStatus($("files-status"), restored, "ok");
         MB.send({ cmd: "getState" });
         MB.send({ cmd: "getUserscripts" });
         return;

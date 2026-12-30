@@ -1,18 +1,26 @@
-# Kneko 1.0-b7.6 — Mochi (Open Sea)
+# Kneko 1.0-b7.7 — Mochi (Open Sea)
 
-**Kneko 1.0-b7.6** brings Siameselayan, a Siamese cat who purrs when you pet her.
+**Kneko 1.0-b7.7** closes five security flaws. Please update.
 
-> **Channel:** **Open Sea** (`Pre-release`) · **Codename:** **Mochi** · **Technical SemVer:** `1.0.0-beta.7.6`.
+> **Channel:** **Open Sea** (`Pre-release`) · **Codename:** **Mochi** · **Technical SemVer:** `1.0.0-beta.7.7`.
 
 ---
 
 ## Highlights
 
 ### New in this version
+This version closes five security flaws. **Everyone should update:** press "Check for updates" under Customize. Versions up to 1.0-b7.4 don't have that button and need one last download by hand.
+
+- **Settings files from others:** site scripts in a settings file that you import arrive switched off, and Kneko tells you. Turn on only the ones you trust.
+- **Risky downloads:** files that Windows reads as soon as their folder is open, such as `.lnk`, `.scf` and `.url`, are saved with `.download` at the end of their name.
+- **Safe all the way:** a download that starts on a secure connection stops when the site passes it on to an insecure one.
+- **Your page stays private:** when a file comes from another site, that site learns only the name of the site you were on, not the full address of the page.
+- **Site icons** can't make the browser contact devices on your home network any more.
+
+### From 1.0-b7.6
 - **Siameselayan, a Siamese cat:** a new character for the New Tab page, with blue eyes that follow the pointer. Pick her under Customize.
 - **Pet her:** click her head and she meows, then purrs. Hold the button to go on. "Cat sounds", under Customize, turns her voice off.
 - **She falls asleep** when you open a bookmark.
-- **Updating:** in 1.0-b7.5, press "Check for updates" under Customize. Versions up to 1.0-b7.4 don't have that button and need one last download by hand.
 
 ### From 1.0-b7.5
 - **Characters to download:** Customize on the New Tab page has "Get more characters", a list with pictures. New in it are Sandrone 1 and 2, Sandrone Bouquet, Nakiri Alice 1 and 2, Senjougahara Hitagi and Dehya, each with her own background by day and by night. Later ones show up in the list without a new version. Made by [Bocchitaa](https://github.com/bocchitaa).
@@ -54,9 +62,9 @@ The shape of Siameselayan follows, bead for bead, a picture of a cat made of fus
 
 | File | Description |
 |------|-------------|
-| `kneko-v1.0.0-beta.7.6-windows-x64-setup.exe` | **Installer (recommended)** — per-user by default (no admin required), optional Default Browser registration. |
-| `kneko-v1.0.0-beta.7.6-windows-x64-portable.zip` | Portable archive — extract anywhere and run `kneko.exe`. |
-| `kneko-v1.0.0-beta.7.6-windows-x64.exe` | Standalone release executable. |
+| `kneko-v1.0.0-beta.7.7-windows-x64-setup.exe` | **Installer (recommended)** — per-user by default (no admin required), optional Default Browser registration. |
+| `kneko-v1.0.0-beta.7.7-windows-x64-portable.zip` | Portable archive — extract anywhere and run `kneko.exe`. |
+| `kneko-v1.0.0-beta.7.7-windows-x64.exe` | Standalone release executable. |
 
 `SHA256SUMS.txt` has the checksum of every file. Nothing has a commercial signature, so Windows SmartScreen or an antivirus may show a warning: **More info**, then **Run anyway** opens it.
 
@@ -65,34 +73,34 @@ The shape of Siameselayan follows, bead for bead, a picture of a cat made of fus
 **License:** MIT · **Repository:** https://github.com/balbuties/kneko
 
 <!-- pt-BR
-**Kneko 1.0-b7.6** traz Siameselayan, uma gata siamesa que ronrona quando você faz carinho nela.
+**Kneko 1.0-b7.7** corrige cinco falhas de segurança. Atualize, por favor.
 
+- **Arquivos de configurações de outras pessoas:** os scripts de sites que vêm neles chegam desligados. Ligue só os que você confia.
+- **Downloads arriscados:** arquivos que o Windows lê só de abrir a pasta, como `.lnk` e `.url`, recebem `.download` no fim do nome.
+- **Conexão segura até o fim:** um download seguro para quando o site o passa para uma conexão insegura.
+- **Mais privacidade:** outro site que envia um arquivo não vê mais o endereço completo da página em que você estava.
+- **Ícones dos sites** não conseguem mais fazer o navegador contatar aparelhos da sua rede.
 - **Siameselayan:** escolha-a em Personalizar, na Nova guia. Os olhos seguem o ponteiro, um clique na cabeça a faz miar e ronronar, e ela adormece quando você abre um favorito. "Sons da gata" desliga a voz.
-- **Personagens para baixar:** em Personalizar, na Nova guia, uma lista traz Nakiri Alice, Senjougahara Hitagi, Dehya e mais, cada uma com o seu fundo.
-- **Botão de atualização:** "Verificar atualizações" baixa a nova versão do GitHub. Nada é consultado antes de você clicar.
-- **Sites escuros (Windows):** com o Kneko escuro, os sites que continuam brancos também escurecem. O escudo na barra de endereço tem uma opção para cada site.
-- **Botão do buscador:** a barra de endereço e a barra de pesquisa da Nova guia trocam entre DuckDuckGo, Google e Yandex. O Yandex também entra nos favoritos padrão, no lugar do Hacker News.
-- **Um perfil separado:** favoritos, histórico, senhas e configurações ficam em uma pasta própria. Os dados de outro navegador só são lidos quando você os importa.
 -->
 
 <!-- fr
-**Kneko 1.0-b7.6** apporte Siameselayan, une chatte siamoise qui ronronne quand vous la caressez.
+**Kneko 1.0-b7.7** corrige cinq failles de sécurité. Merci de faire la mise à jour.
 
+- **Fichiers de paramètres d’autres personnes :** les scripts de sites qu’ils contiennent arrivent désactivés. N’activez que ceux auxquels vous faites confiance.
+- **Téléchargements à risque :** les fichiers que Windows lit dès l’ouverture du dossier, comme `.lnk` et `.url`, reçoivent `.download` à la fin de leur nom.
+- **Connexion sûre jusqu’au bout :** un téléchargement sécurisé s’arrête quand le site le fait passer par une connexion non sécurisée.
+- **Plus de confidentialité :** un autre site qui envoie un fichier ne voit plus l’adresse complète de la page où vous étiez.
+- **Les icônes des sites** ne peuvent plus amener le navigateur à contacter les appareils de votre réseau.
 - **Siameselayan :** choisissez-la dans Personnaliser, sur le Nouvel onglet. Ses yeux suivent le pointeur, un clic sur sa tête la fait miauler et ronronner, et elle s’endort quand vous ouvrez un favori. « Sons du chat » coupe sa voix.
-- **Personnages à télécharger :** dans Personnaliser, sur le Nouvel onglet, une liste propose Nakiri Alice, Senjougahara Hitagi, Dehya et d’autres, chacune avec son arrière-plan.
-- **Bouton de mise à jour :** « Rechercher les mises à jour » télécharge la nouvelle version depuis GitHub. Rien n’est demandé avant votre clic.
-- **Sites sombres (Windows) :** quand Kneko est sombre, les sites restés blancs le deviennent aussi. Le bouclier de la barre d’adresse a un réglage pour chaque site.
-- **Bouton du moteur de recherche :** la barre d’adresse et celle du Nouvel onglet passent de DuckDuckGo à Google ou Yandex. Yandex remplace aussi Hacker News dans les favoris par défaut.
-- **Un profil séparé :** les favoris, l’historique, les mots de passe et les paramètres ont leur propre dossier. Les données d’un autre navigateur ne sont lues que si vous les importez.
 -->
 
 <!-- ru
-**Kneko 1.0-b7.6** представляет Siameselayan — сиамскую кошку, которая мурлычет, когда её гладят.
+**Kneko 1.0-b7.7** закрывает пять уязвимостей. Пожалуйста, обновитесь.
 
+- **Чужие файлы настроек:** скрипты сайтов из них появляются выключенными. Включайте только те, которым доверяете.
+- **Опасные загрузки:** файлы, которые Windows читает сразу при открытии папки, например `.lnk` и `.url`, получают в конце имени `.download`.
+- **Защита до конца:** защищённая загрузка останавливается, если сайт переводит её на незащищённое соединение.
+- **Больше приватности:** другой сайт, отдающий файл, больше не видит полный адрес страницы, на которой вы были.
+- **Значки сайтов** больше не могут заставить браузер обратиться к устройствам вашей сети.
 - **Siameselayan:** выберите её в настройке новой вкладки. Её глаза следят за указателем, от щелчка по голове она мяукает и мурлычет, а когда вы открываете закладку, засыпает. «Звуки кошки» отключают голос.
-- **Персонажи для скачивания:** в настройке новой вкладки есть список: Nakiri Alice, Senjougahara Hitagi, Dehya и другие, у каждой свой фон.
-- **Кнопка обновления:** «Проверить обновления» скачивает новую версию с GitHub. До нажатия ничего не запрашивается.
-- **Тёмные сайты (Windows):** когда Kneko тёмный, сайты, которые остаются белыми, тоже затемняются. В щите адресной строки есть переключатель для каждого сайта.
-- **Кнопка поисковой системы:** в адресной строке и в строке поиска новой вкладки можно выбрать DuckDuckGo, Google или Яндекс. Яндекс также заменил Hacker News в закладках по умолчанию.
-- **Отдельный профиль:** закладки, история, пароли и настройки лежат в собственной папке. Данные другого браузера читаются, только когда вы их импортируете.
 -->

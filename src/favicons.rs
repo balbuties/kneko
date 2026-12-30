@@ -411,25 +411,30 @@ impl Fetcher {
     }
 }
 
+fn build_agent() -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .provider(ureq::tls::TlsProvider::NativeTls)
+                .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+                .build(),
+        )
+        .timeout_global(Some(Duration::from_secs(8)))
+        .timeout_connect(Some(Duration::from_secs(4)))
+        // Followed by hand: each address is checked first.
+        .max_redirects(0)
+        .http_status_as_error(true)
+        .user_agent("Mozilla/5.0 (favicon)")
+        .build()
+        .into()
+}
+
 /// Start the fetcher. Downloads run one at a time (icons are tiny), each with
 /// a hard time limit, and results go to the storage thread.
 pub fn spawn_fetcher(storage: StorageHandle) -> Fetcher {
     let (tx, rx) = mpsc::channel::<(String, String)>();
     let spawned = std::thread::Builder::new().name("favicons".into()).spawn(move || {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .tls_config(
-                ureq::tls::TlsConfig::builder()
-                    .provider(ureq::tls::TlsProvider::NativeTls)
-                    .root_certs(ureq::tls::RootCerts::PlatformVerifier)
-                    .build(),
-            )
-            .timeout_global(Some(Duration::from_secs(8)))
-            .timeout_connect(Some(Duration::from_secs(4)))
-            .max_redirects(4)
-            .http_status_as_error(true)
-            .user_agent("Mozilla/5.0 (favicon)")
-            .build()
-            .into();
+        let agent = build_agent();
         let mut recent: HashSet<String> = HashSet::new();
         for (origin, url) in rx {
             // The same origin is often requested by several tabs at once.
@@ -459,11 +464,33 @@ pub fn spawn_fetcher(storage: StorageHandle) -> Fetcher {
     Fetcher { tx }
 }
 
+const MAX_REDIRECTS: u32 = 4;
+
+/// A website must not send the browser to the router or another device at home: only an address of
+/// the local network leads to one.
+fn may_lead_to(from: &Url, to: &Url) -> bool {
+    let local = |url: &Url| url.host_str().is_some_and(crate::navigation::is_local_host);
+    matches!(to.scheme(), "http" | "https") && (!local(to) || local(from))
+}
+
 fn download(agent: &ureq::Agent, url: &str) -> Option<(String, Vec<u8>)> {
     if url.starts_with("data:") {
         return decode_data_url(url);
     }
-    let mut res = agent.get(url).call().ok()?;
+    let mut url = Url::parse(url).ok()?;
+    let mut hops = 0;
+    let mut res = loop {
+        let res = agent.get(url.as_str()).call().ok()?;
+        if !res.status().is_redirection() {
+            break res;
+        }
+        hops += 1;
+        let next = url.join(res.headers().get("location")?.to_str().ok()?).ok()?;
+        if hops > MAX_REDIRECTS || !may_lead_to(&url, &next) {
+            return None;
+        }
+        url = next;
+    };
     let ct = res.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let body = res.body_mut().with_config().limit(MAX_DOWNLOAD).read_to_vec().ok()?;
     Some((ct, body))
@@ -657,5 +684,41 @@ mod tests {
         assert_eq!(lookup_favicon_key(&keys, "https://example.org/"), Some("fedcba9876543210"));
         assert_eq!(lookup_favicon_key(&keys, "https://unknown.example/"), None);
         assert_eq!(lookup_favicon_key(&keys, "about:blank"), None);
+    }
+
+    #[test]
+    fn a_website_cannot_send_the_icon_request_into_the_local_network() {
+        let may = |from: &str, to: &str| may_lead_to(&Url::parse(from).unwrap(), &Url::parse(to).unwrap());
+        assert!(may("https://a.example/i.png", "https://cdn.example/i.png"));
+        assert!(may("http://192.168.1.1/i.png", "http://192.168.1.1/j.png"));
+        for local in ["http://192.168.1.1/reboot", "http://localhost:8080/", "http://[::1]/", "http://printer.local/"] {
+            assert!(!may("https://a.example/i.png", local), "{local}");
+        }
+        assert!(!may("https://a.example/i.png", "file:///c:/x.png"));
+    }
+
+    #[test]
+    fn an_icon_that_moved_is_found() {
+        use std::io::{BufRead, BufReader, Write};
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = server.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for stream in server.incoming().flatten() {
+                let mut stream = stream;
+                let mut lines = BufReader::new(stream.try_clone().unwrap()).lines().map_while(Result::ok);
+                let first = lines.next().unwrap_or_default();
+                lines.find(|line| line.is_empty());
+                let (status, body) = match first.split(' ').nth(1) {
+                    Some("/old") => ("302 Found\r\nLocation: /new", vec![]),
+                    Some("/new") => ("200 OK\r\nContent-Type: image/png", png(16, 16)),
+                    _ => ("302 Found\r\nLocation: /loop", vec![]),
+                };
+                let head = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                let _ = stream.write_all(&[head.as_bytes(), &body].concat());
+            }
+        });
+        let agent = build_agent();
+        assert_eq!(download(&agent, &format!("http://{address}/old")), Some(("image/png".into(), png(16, 16))));
+        assert_eq!(download(&agent, &format!("http://{address}/loop")), None);
     }
 }

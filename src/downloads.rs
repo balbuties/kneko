@@ -63,7 +63,22 @@ pub fn sanitize_file_name(name: &str) -> String {
         // In bytes, which is what file systems count, and never inside a character.
         out = crate::tabs::cut(base, NAME_LIMIT - ext.len()).trim_end_matches(['.', ' ']).to_string() + ext;
     }
+    if acts_unopened(&out) {
+        out.push_str(".download");
+    }
     if out.is_empty() { "download".to_string() } else { out }
+}
+
+/// Files that Windows reads as soon as their folder is on screen, without a click on them: an icon
+/// that they name on another computer makes it send the person's Windows login there. Chromium
+/// renames them too.
+fn acts_unopened(name: &str) -> bool {
+    const ENDINGS: [&str; 6] = ["lnk", "local", "scf", "url", "library-ms", "searchconnector-ms"];
+    // An ending in braces makes a folder or a file act as a part of Windows.
+    name.eq_ignore_ascii_case("desktop.ini")
+        || name.rsplit_once('.').is_some_and(|(_, ending)| {
+            ending.starts_with('{') || ENDINGS.iter().any(|e| ending.eq_ignore_ascii_case(e))
+        })
 }
 
 /// Split `archive.tar.gz` into (`archive`, `.tar.gz`), `a.pdf` into (`a`, `.pdf`).
@@ -883,5 +898,17 @@ mod tests {
         d.allow_pause(own);
         assert!(!d.get(native).unwrap().can_pause);
         assert!(d.get(own).unwrap().can_pause);
+    }
+
+    #[test]
+    fn files_that_act_without_a_click_get_another_ending() {
+        for bad in ["a.lnk", "A.SCF", "x.url", "x.Library-ms", "x.searchConnector-ms", "a.pdf.local", "desktop.ini", "x.{645ff040}"] {
+            let name = sanitize_file_name(bad);
+            assert_eq!(name, format!("{bad}.download"));
+            assert_eq!(sanitize_file_name(&name), name, "only once");
+        }
+        for good in ["url", "setup.exe", "notes.ini", "my.urls", "a.lnk.zip"] {
+            assert_eq!(sanitize_file_name(good), good);
+        }
     }
 }

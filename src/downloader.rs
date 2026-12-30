@@ -241,6 +241,9 @@ pub fn reason_text(language: &str, error: &str) -> String {
     if let Some((_, status)) = error.rsplit_once("HTTP status ") {
         return i18n::t(language, "downloads.reasonServer").replace("{status}", status);
     }
+    if error.contains(INSECURE_REDIRECT) {
+        return i18n::t(language, "downloads.reasonInsecure");
+    }
     let what = error.split(':').next().unwrap_or_default();
     let disk = what.contains("part file") || what.starts_with("disk write") || what.starts_with("could not");
     i18n::t(language, if disk { "downloads.reasonDisk" } else { "downloads.reasonConnection" })
@@ -295,8 +298,9 @@ fn apply_common_headers<B>(
         Some(v) => req.header("User-Agent", v),
         None => req.header("User-Agent", &default_user_agent()),
     };
-    if let Some(ref referer) = info.referer
-        && !referer.is_empty()
+    // As browsers do: another site learns which site the file was found on, never which page.
+    if let Some(referer) =
+        info.referer.as_deref().and_then(|page| crate::privacy::referrer_for_navigation(page, target_url, true))
     {
         req = req.header("Referer", referer);
     }
@@ -307,6 +311,21 @@ fn apply_common_headers<B>(
         req = req.header("Cookie", cookies);
     }
     req
+}
+
+/// In the error of a download that went from HTTPS to HTTP.
+const INSECURE_REDIRECT: &str = "redirected to an insecure connection";
+
+/// Where a `Location` header leads, if a download may go there.
+fn redirect_target(from: &str, location: &str) -> Result<String, String> {
+    let from = url::Url::parse(from).map_err(|e| format!("invalid redirect URL: {e}"))?;
+    let next = from.join(location).map_err(|e| format!("invalid redirect URL: {e}"))?;
+    match (from.scheme(), next.scheme()) {
+        // Whoever is on the network could put another file in place of this one.
+        ("https", "http") => Err(INSECURE_REDIRECT.to_string()),
+        (_, "http" | "https") => Ok(next.into()),
+        (_, other) => Err(format!("unsupported redirect scheme: {other}")),
+    }
 }
 
 fn call_following_redirects(
@@ -333,13 +352,7 @@ fn call_following_redirects(
             else {
                 return Ok((current_url, res));
             };
-            let next = url::Url::parse(&current_url)
-                .and_then(|base| base.join(loc))
-                .map_err(|e| format!("invalid redirect URL: {e}"))?;
-            if !matches!(next.scheme(), "http" | "https") {
-                return Err(format!("unsupported redirect scheme: {}", next.scheme()));
-            }
-            current_url = next.into();
+            current_url = redirect_target(&current_url, loc)?;
             continue;
         }
         return Ok((current_url, res));
@@ -1823,6 +1836,33 @@ mod tests {
             .and_then(|v| v.to_str().ok())
             .map(str::to_string);
         assert_eq!(cross, None);
+    }
+
+    #[test]
+    fn other_sites_never_learn_the_page_of_a_download() {
+        let mut req =
+            DownloadRequest::new(1, "https://a.example/f".into(), "f".into(), false, DownloadAccelConnections::Four);
+        req.referer = Some("https://a.example/account?token=secret#part".into());
+        let agent = build_agent();
+        let sent = |target: &str| {
+            let request = apply_common_headers(agent.get(target), &req, target);
+            request.headers_ref().and_then(|h| h.get("referer")).and_then(|v| v.to_str().ok()).map(str::to_string)
+        };
+        assert_eq!(sent("https://a.example/f").as_deref(), Some("https://a.example/account?token=secret"));
+        assert_eq!(sent("https://cdn.example/f").as_deref(), Some("https://a.example/"));
+        assert_eq!(sent("http://a.example/f"), None);
+    }
+
+    #[test]
+    fn a_redirect_to_an_insecure_connection_has_a_reason_of_its_own() {
+        assert_eq!(redirect_target("https://a.example/x/f", "../g").as_deref(), Ok("https://a.example/g"));
+        assert_eq!(redirect_target("http://a.example/f", "https://b.example/f").as_deref(), Ok("https://b.example/f"));
+        assert_eq!(redirect_target("http://a.example/f", "http://b.example/f").as_deref(), Ok("http://b.example/f"));
+        assert_eq!(redirect_target("https://a.example/f", "http://a.example/f"), Err(INSECURE_REDIRECT.to_string()));
+        assert!(redirect_target("https://a.example/f", "file:///c:/x").is_err());
+        let text = reason_text("en", &format!("request failed: {INSECURE_REDIRECT}"));
+        assert_eq!(text, i18n::t("en", "downloads.reasonInsecure"));
+        assert_ne!(text, i18n::t("en", "downloads.reasonConnection"));
     }
 
     #[test]

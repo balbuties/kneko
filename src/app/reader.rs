@@ -216,7 +216,8 @@ impl Browser {
         let Some(host) = self.prism().filter(|_| is_web(&request.url)) else { return false };
         let job = prism::Job {
             url: request.url.clone(),
-            page: request.referer.clone().filter(|p| is_web(p)),
+            // Prism passes it on to the site of the file.
+            page: request.referer.as_deref().and_then(|p| crate::privacy::referrer_for_navigation(p, &request.url, true)),
             file_name: (!request.suggested_name.is_empty())
                 .then(|| downloads::sanitize_file_name(&request.suggested_name)),
             size: request.total_bytes,

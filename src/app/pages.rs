@@ -1899,10 +1899,12 @@ impl Browser {
         match migration::import_portable_json(raw) {
             Ok((imported_cfg, scripts_val)) => {
                 self.apply_config(imported_cfg);
+                let mut rules_off = false;
                 if let Ok(rules) = serde_json::from_value::<Vec<UserScriptRule>>(scripts_val) {
-                    self.save_userscripts(tab, cap, rules);
+                    rules_off = self.userscripts.import(rules);
+                    self.save_userscripts(tab, cap, self.userscripts.rules.clone());
                 }
-                self.send_to_page(tab, cap, &json!({ "type": "portableImported", "ok": true }));
+                self.send_to_page(tab, cap, &json!({ "type": "portableImported", "ok": true, "rulesOff": rules_off }));
                 self.send_page_state(tab, cap);
             }
             Err(e) => {

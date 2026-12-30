@@ -70,6 +70,26 @@ impl UserScriptStore {
         crate::config::save_json(path, self)
     }
 
+    /// Take the rules of a settings backup. A file can come from someone else, and a rule can read what
+    /// is typed on its sites: each one that isn't in use here already arrives switched off. Returns
+    /// whether there was one.
+    pub fn import(&mut self, rules: Vec<UserScriptRule>) -> bool {
+        let mut new = Self { rules };
+        new.sanitize();
+        let mut switched_off = false;
+        for rule in new.rules.iter_mut().filter(|rule| rule.enabled) {
+            let known = |own: &UserScriptRule| {
+                own.enabled && own.pattern == rule.pattern && own.css == rule.css && own.js == rule.js
+            };
+            if !self.rules.iter().any(known) {
+                rule.enabled = false;
+                switched_off = true;
+            }
+        }
+        *self = new;
+        switched_off
+    }
+
     /// Normalise rule fields, drop entries with an empty pattern, cap code
     /// lengths and rule count, and assign unique IDs where missing or duplicated.
     pub fn sanitize(&mut self) {
@@ -481,5 +501,30 @@ mod tests {
         assert_ne!(store.rules[1].id, "dup");
         assert!(!store.rules[1].id.is_empty());
         assert!(store.has_active_rules());
+    }
+
+    #[test]
+    fn rules_from_a_file_wait_until_the_person_turns_them_on() {
+        let rule = |pattern: &str, js: &str, enabled| UserScriptRule {
+            pattern: pattern.into(),
+            js: js.into(),
+            enabled,
+            ..UserScriptRule::default()
+        };
+        let mut store = UserScriptStore { rules: vec![rule("a.example", "mine()", true), rule("b.example", "off()", false)] };
+        let file = vec![
+            rule("a.example", "mine()", true),
+            rule("*", "mine()", true),
+            rule("a.example", "other()", true),
+            rule("b.example", "off()", true),
+        ];
+        assert!(store.import(file.clone()));
+        assert_eq!(store.rules.iter().map(|r| r.enabled).collect::<Vec<_>>(), [true, false, false, false]);
+        assert_eq!(store.rules.len(), file.len(), "they are there to be read");
+        let same = store.rules.clone();
+        assert!(!store.import(same), "nothing new, nothing to say");
+        // A file that says nothing about it means "on".
+        let silent: Vec<UserScriptRule> = serde_json::from_str(r#"[{"pattern":"*","js":"x()"}]"#).unwrap();
+        assert!(store.import(silent) && !store.rules[0].enabled);
     }
 }
