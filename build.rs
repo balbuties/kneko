@@ -141,6 +141,7 @@ mod asset_minify {
         "ui/shared/common.js",
         "ui/shared/shortcuts.js",
         "ui/shared/scene.js",
+        "ui/shared/siamese.js",
         "ui/chrome/app.js",
         "ui/chrome/ntp.js",
         "ui/overlay/overlay.js",

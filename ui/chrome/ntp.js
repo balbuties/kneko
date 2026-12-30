@@ -13,13 +13,14 @@
   var ICON_PRIVATE = '<svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5h12M4.3 7.5 5.4 3.5h5.2l1.1 4M7.2 11.2h1.6"/><circle cx="5.2" cy="11.2" r="2"/><circle cx="10.8" cy="11.2" r="2"/></svg>';
   var MAX_WALLPAPER_BYTES = 8 * 1024 * 1024;
 
-  var SCENES = ["auto", "none", "cream", "mint", "night", "own1", "own2", "own3", "own4"];
+  var SCENES = ["auto", "none", "cream", "mint", "night", "siamese", "own1", "own2", "own3", "own4"];
   var MAX_RING = 8;
 
   var DEFAULT_PREFS = {
     scene: "auto",
     sceneMode: "auto",
     sceneLight: false,
+    sceneSound: true,
     backgroundMode: "solid",
     gradientPreset: 0,
     hasWallpaper: false,
@@ -146,6 +147,7 @@
     if (SCENES.indexOf(p.scene) < 0 && !/^pack:/.test(p.scene)) p.scene = DEFAULT_PREFS.scene;
     if (p.sceneMode !== "day" && p.sceneMode !== "night") p.sceneMode = "auto";
     p.sceneLight = !!p.sceneLight;
+    p.sceneSound = p.sceneSound !== false;
     var preset = Number(p.gradientPreset);
     p.gradientPreset = (preset >= 0 && preset <= 3) ? Math.round(preset) : 0;
     p.hasWallpaper = !!p.hasWallpaper;
@@ -171,6 +173,7 @@
       scene: p.scene,
       sceneMode: p.sceneMode,
       sceneLight: !!p.sceneLight,
+      sceneSound: !!p.sceneSound,
       backgroundMode: p.backgroundMode,
       gradientPreset: p.gradientPreset,
       hasWallpaper: !!p.hasWallpaper,
@@ -321,6 +324,8 @@
               '<label><input type="radio" name="ntp-scene-mode" value="night"><span data-i18n="newtab.sceneDark"></span></label>' +
             "</div>" +
             '<label class="ntp-toggle-row"><span data-i18n="newtab.sceneLight"></span><input id="ntp-opt-light" class="switch" type="checkbox"></label>' +
+            '<label class="ntp-toggle-row" id="ntp-sound-row"><span data-i18n="newtab.sceneSound"></span><input id="ntp-opt-sound" class="switch" type="checkbox"></label>' +
+            '<p class="ntp-drawer-note" id="ntp-cat-note" data-i18n="newtab.sceneSiameseHint"></p>' +
           "</div>" +
         "</section>" +
         '<section class="ntp-drawer-sec" id="ntp-update-sec">' +
@@ -454,6 +459,9 @@
     });
     optLightEl.addEventListener("change", function () {
       savePrefs({ sceneLight: optLightEl.checked });
+    });
+    aside.querySelector("#ntp-opt-sound").addEventListener("change", function (e) {
+      savePrefs({ sceneSound: e.target.checked });
     });
 
     aside.querySelectorAll('input[name="ntp-bg-mode"]').forEach(function (radio) {
@@ -752,6 +760,7 @@
       own: ownLooks().filter(function (l) { return l.id === name; })[0] || null,
       night: p.sceneMode === "night" || (p.sceneMode === "auto" && dark),
       light: p.sceneLight,
+      sound: p.sceneSound,
       backdrop: ntpEl.dataset.bg === "solid",
       links: ringLinks(),
     });
@@ -1071,7 +1080,7 @@
   }
 
   function syncSceneButtons() {
-    var choices = [["none", "newtab.sceneNone"], ["cream", "newtab.sceneCream"], ["mint", "newtab.sceneMint"], ["night", "newtab.sceneNight"]]
+    var choices = [["none", "newtab.sceneNone"], ["cream", "newtab.sceneCream"], ["mint", "newtab.sceneMint"], ["night", "newtab.sceneNight"], ["siamese", "newtab.sceneSiamese"]]
       .map(function (c) { return [c[0], MB.t(c[1])]; })
       .concat(ownLooks().map(function (l) { return [l.id, l.name || MB.t("newtab.sceneOwn", { n: l.id.slice(3) })]; }));
     var current = prefs.scene === "none" ? "none" : sceneOf(prefs);
@@ -1120,6 +1129,8 @@
     });
     sceneRowsEl.hidden = prefs.scene === "none";
     optLightEl.checked = prefs.sceneLight;
+    drawerEl.querySelector("#ntp-opt-sound").checked = prefs.sceneSound;
+    drawerEl.querySelector("#ntp-sound-row").hidden = drawerEl.querySelector("#ntp-cat-note").hidden = prefs.scene !== "siamese";
     colsSecEl.hidden = prefs.scene !== "none";
     drawerEl.querySelectorAll('input[name="ntp-bg-mode"]').forEach(function (r) {
       r.checked = r.value === prefs.backgroundMode;

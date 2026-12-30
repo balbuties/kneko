@@ -255,6 +255,7 @@ const MOTION_CSS: Packed = packed!("ui/shared/motion.css");
 const COMMON_JS: Packed = packed!("ui/shared/common.js");
 const SHORTCUTS_JS: Packed = packed!("ui/shared/shortcuts.js");
 const SCENE_JS: Packed = packed!("ui/shared/scene.js");
+const SIAMESE_JS: Packed = packed!("ui/shared/siamese.js");
 const CHROME_HTML: Packed = packed!("ui/chrome/index.html");
 const CHROME_CSS: Packed = packed!("ui/chrome/styles.css");
 const CHROME_JS: Packed = packed!("ui/chrome/app.js");
@@ -303,6 +304,8 @@ const SVG: &str = "image/svg+xml";
 const CAT_MARK_SVG: &[u8] = include_bytes!("../assets/icons/cat-mark.svg");
 const CAT_MARK_SMALL_SVG: &[u8] = include_bytes!("../assets/icons/cat-mark-small.svg");
 pub(crate) const CATS_PNG: &[u8] = include_bytes!("../assets/icons/cats.png");
+const MEOW_WAV: &[u8] = include_bytes!("../assets/sounds/meow.wav");
+const PURR_WAV: &[u8] = include_bytes!("../assets/sounds/purr.wav");
 const QL_WIKIPEDIA_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/wikipedia.svg");
 const QL_GITHUB_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/github.svg");
 const QL_YOUTUBE_SVG: &[u8] = include_bytes!("../assets/icons/quicklinks/youtube.svg");
@@ -313,6 +316,8 @@ fn static_asset(path: &str) -> Option<(&'static [u8], &'static str, bool)> {
         "/assets/cat-mark.svg" | "/cat-mark.svg" => Some((CAT_MARK_SVG, SVG, true)),
         "/assets/cat-mark-small.svg" => Some((CAT_MARK_SMALL_SVG, SVG, true)),
         "/assets/cats.png" => Some((CATS_PNG, "image/png", true)),
+        "/assets/meow.wav" => Some((MEOW_WAV, "audio/wav", true)),
+        "/assets/purr.wav" => Some((PURR_WAV, "audio/wav", true)),
         "/assets/ql/wikipedia.svg" | "/ql/wikipedia.svg" => Some((QL_WIKIPEDIA_SVG, SVG, true)),
         "/assets/ql/github.svg" | "/ql/github.svg" => Some((QL_GITHUB_SVG, SVG, true)),
         "/assets/ql/youtube.svg" | "/ql/youtube.svg" => Some((QL_YOUTUBE_SVG, SVG, true)),
@@ -375,6 +380,7 @@ fn asset(page: Option<InternalPage>, path: &str, lang: &str) -> Option<(Cow<'sta
         "/shared/shortcuts.js" => Some((SHORTCUTS_JS, JS)),
         "/shared/lists.js" => Some((LISTS_JS, JS)),
         "/shared/scene.js" => Some((SCENE_JS, JS)),
+        "/shared/siamese.js" => Some((SIAMESE_JS, JS)),
         _ => None,
     };
     if let Some((file, mime)) = shared {
@@ -712,6 +718,7 @@ mod tests {
             ("pages/lists.js", LISTS_JS),
             ("shared/common.js", COMMON_JS),
             ("shared/scene.js", SCENE_JS),
+            ("shared/siamese.js", SIAMESE_JS),
             ("shared/motion.css", MOTION_CSS),
             ("pages/notfound.html", NOT_FOUND_HTML),
             ("pages/notfound.js", NOT_FOUND_JS),
@@ -759,6 +766,9 @@ mod tests {
         }
         assert_eq!(character_part_of("https://example.com/character/reze/1/day"), None);
         assert_eq!(get(&load_url_for("chrome", "/shared/scene.js")).status(), StatusCode::OK);
+        assert_eq!(get(&load_url_for("chrome", "/shared/siamese.js")).status(), StatusCode::OK);
+        assert_eq!(get(&load_url_for("chrome", "/assets/purr.wav")).status(), StatusCode::OK);
+        assert_eq!(get(&load_url_for("chrome", "/assets/meow.wav")).status(), StatusCode::OK);
     }
 
     #[test]

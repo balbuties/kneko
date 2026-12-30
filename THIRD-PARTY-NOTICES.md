@@ -16,6 +16,17 @@ for money. Reze is a character of the manga *Chainsaw Man* by Tatsuki Fujimoto, 
 creators, who have nothing to do with Kneko. The MIT License of this project does **not** cover these pictures. If one of them is
 yours and you want it credited or removed, please [open an issue](https://github.com/balbuties/kneko/issues).
 
+## Shape of the cat (not under the MIT License)
+
+The Siamese cat Siameselayan (`ui/shared/siamese.js`) has colours, eyes and movements of her own. Her shape follows, bead for bead, a picture of a cat made of fuse beads whose
+maker we don't know. That shape belongs to its maker and is **not** covered by the MIT License of this project. If it is yours and you
+want to be credited, or want it removed, please [open an issue](https://github.com/balbuties/kneko/issues).
+
+## Sounds of the cat
+
+`assets/sounds` holds the purr and a meow of a real cat, shortened and filtered, from
+[Cat Purr & Meow](https://opengameart.org/content/cat-purr-meow) by Kerzoven, in the public domain (CC0 1.0).
+
 ## Libraries built into the program, unmodified
 
 The source code of each one, at the version used, can be downloaded from the page

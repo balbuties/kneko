@@ -1440,7 +1440,7 @@ dependencies = [
 
 [[package]]
 name = "kneko"
-version = "1.0.0-beta.7.5"
+version = "1.0.0-beta.7.6"
 dependencies = [
  "adblock",
  "addr",

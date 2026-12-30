@@ -20,6 +20,32 @@
   // How long a bookmark waits (ms) when she sulks, so that her face is seen before the page covers it.
   var SULK = 500;
 
+  // The cat has a file of her own (siamese.js), with the same colours for the page around her.
+  var CAT_GRID = 46;
+  var CAT_COLORS = {
+    day: { background: "#dcecf8", text: "#3a3347", soft: "#55556b", surface: "#fffaf3", line: "#c3d6e6", accent: "#2a66b8" },
+    night: { background: "#141b33", text: "#eef2ff", soft: "#a9b4d6", surface: "#232c4d", line: "#36416a", accent: "#7cbcff" },
+  };
+  // So long (ms) she is seen yawning and falling asleep before the page of a bookmark covers her.
+  var DOZE = 750;
+  var waiting = null;
+
+  function withCat(then) {
+    if (window.mbSiamese) {
+      then();
+      return;
+    }
+    if (waiting) {
+      waiting.push(then);
+      return;
+    }
+    waiting = [then];
+    var script = document.createElement("script");
+    script.src = "/shared/siamese.js";
+    script.addEventListener("load", function () { waiting.splice(0).forEach(function (f) { f(); }); });
+    document.head.appendChild(script);
+  }
+
   // A plain canvas in memory: these pictures are tiny, and the graphics card would keep copies.
   function context(canvas) {
     return canvas.getContext("2d", { willReadFrequently: true });
@@ -481,9 +507,9 @@
   }
 
   // The colours of the page around her, instead of those in the style sheet.
-  function setColors(el, own) {
+  function setColors(el, own, scene) {
     ["day", "night"].forEach(function (time) {
-      var c = own && own.colors ? own.colors[time] : null;
+      var c = own && own.colors ? own.colors[time] : scene === "siamese" ? CAT_COLORS[time] : null;
       [["", "background"], ["-text", "text"], ["-soft", "soft"], ["-surface", "surface"], ["-hover", "line"], ["-line", "line"], ["-line-strong", "soft"], ["-accent", "accent"]].forEach(function (p) {
         if (c) el.style.setProperty("--scene-" + time + p[0], c[p[1]]);
         else el.style.removeProperty("--scene-" + time + p[0]);
@@ -551,6 +577,7 @@
     above.insertAdjacentElement("afterend", box);
     root.prepend(field);
 
+    var cat = null; // the Siamese cat, once she was shown
     var opts = null; // what the page shows now; null while it is hidden
     var sheet = null;
     var sheetUrl = "";
@@ -570,9 +597,11 @@
     // Also when the sidebar opens or a toolbar row comes.
     var resized = new ResizeObserver(onResize);
 
-    function gridSize() { return opts.own ? opts.own.size : GRID; }
-    // "meadow", "roses", "picture" (it came with her) or "plain": the flat colour, with stars by night.
+    function isCat() { return opts.scene === "siamese"; }
+    function gridSize() { return isCat() ? CAT_GRID : opts.own ? opts.own.size : GRID; }
+    // "meadow", "roses", "picture" (it came with her), "paws" or "plain": the flat colour, with stars by night.
     function backdrop() {
+      if (isCat()) return "paws";
       var name = opts.own && opts.own.backdrop;
       if (name === "picture") return opts.own.tiles ? name : "plain";
       return name === "meadow" || name === "roses" ? name : "plain";
@@ -580,11 +609,19 @@
 
     // Width of one drawn pixel on the screen.
     function cellSize() {
-      return backdrop() !== "plain" ? Math.max(1, face.getBoundingClientRect().width / gridSize()) : 4;
+      return backdrop() !== "plain" && backdrop() !== "paws" ? Math.max(1, face.getBoundingClientRect().width / gridSize()) : 4;
     }
 
     function drawFace() {
       if (!opts || (opts.own && !sheet)) return;
+      if (isCat()) {
+        withCat(function () {
+          if (!opts || !isCat()) return;
+          if (!cat) cat = window.mbSiamese.create(root, face);
+          cat.show({ night: opts.night, sound: opts.sound });
+        });
+        return;
+      }
       var key = [opts.scene, opts.night, look, blush].join();
       if (key === drawnFace) return;
       drawnFace = key;
@@ -610,6 +647,10 @@
 
     function drawField() {
       if (opts.backdrop && backdrop() === "picture" && !hasTile()) return;
+      if (opts.backdrop && isCat() && !window.mbSiamese) {
+        withCat(function () { if (opts) drawField(); });
+        return;
+      }
       var empty = !opts.backdrop || (backdrop() === "plain" && !opts.night);
       var area = root.getBoundingClientRect();
       var cell = cellSize();
@@ -625,6 +666,7 @@
       field.style.height = h * cell + "px";
       if (backdrop() === "meadow") drawMeadow(context(field), w, h, opts.night);
       else if (backdrop() === "roses") drawRoses(context(field), w, h, opts.night);
+      else if (backdrop() === "paws") window.mbSiamese.drawBackdrop(context(field), w, h, opts.night);
       else if (backdrop() === "picture") drawTiles(context(field), w, h, tile);
       else drawStars(context(field), w, h);
     }
@@ -670,8 +712,12 @@
       frame = requestAnimationFrame(function () {
         frame = 0;
         if (!opts) return;
-        follow();
-        drawFace();
+        if (isCat()) {
+          if (cat) cat.pointer(pointer[0], pointer[1]);
+        } else {
+          follow();
+          drawFace();
+        }
         if (opts.light) drawLight();
       });
     }
@@ -686,7 +732,7 @@
     function sulking() { return blush === 2 && !!opts.own && !!opts.own.sulks; }
 
     function setBlush(level) {
-      if (!opts) return;
+      if (!opts || isCat()) return;
       var before = sulking();
       blush = level;
       drawFace();
@@ -695,6 +741,10 @@
 
     // Very shy for a moment, then calm again.
     function shy() {
+      if (opts && isCat()) {
+        if (cat) cat.sleep();
+        return;
+      }
       clearTimeout(timer);
       setBlush(2);
       timer = setTimeout(function () {
@@ -733,7 +783,8 @@
           e.preventDefault();
           if (e.detail === 0) shy();
           var inBackground = e.ctrlKey || e.metaKey;
-          if (inBackground || !opts || !opts.own || !opts.own.sulks) {
+          var stays = opts && (isCat() ? DOZE : opts.own && opts.own.sulks ? SULK : 0);
+          if (inBackground || !stays) {
             hooks.open(link, inBackground);
             return;
           }
@@ -741,7 +792,7 @@
           clearTimeout(leaving);
           leaving = setTimeout(function () {
             hooks.open(link, false);
-          }, SULK);
+          }, stays);
         });
         a.addEventListener("auxclick", function (e) {
           if (e.button !== 1) return;
@@ -778,6 +829,7 @@
         // The address changes with a newer version of her.
         var changed = first || opts.scene !== next.scene || (next.own ? next.own.url : "") !== sheetUrl;
         opts = next;
+        if (cat && !isCat()) cat.hide();
         box.hidden = false;
         root.dataset.scene = backdrop();
         root.dataset.sceneMode = next.night ? "night" : "day";
@@ -785,12 +837,12 @@
         if (changed) {
           face.width = face.height = gridSize();
           // She grows in steps that keep her pixels even.
-          box.style.setProperty("--step", gridSize() / (gridSize() > 100 ? 4 : 2) + "px");
-          root.dataset.sceneSize = opts.own ? "large" : "small";
+          box.style.setProperty("--step", gridSize() / (isCat() ? window.devicePixelRatio || 1 : gridSize() > 100 ? 4 : 2) + "px");
+          root.dataset.sceneSize = opts.own || isCat() ? "large" : "small";
           drawnFace = "";
           look = [0, 0];
           loadSheet(next.own);
-          setColors(root, next.own);
+          setColors(root, next.own, next.scene);
         }
         if (first) {
           clearTimeout(timer);
@@ -808,6 +860,7 @@
       hide: function () {
         if (!opts) return;
         opts = null;
+        if (cat) cat.hide();
         box.hidden = true;
         clearTimeout(timer);
         clearTimeout(leaving); // it would open in the tab that is shown now
@@ -830,6 +883,12 @@
     setColors: setColors,
     // Her picture alone, for the preview in Settings.
     paint: function (canvas, scene, own, night) {
+      canvas.dataset.who = scene;
+      if (scene === "siamese") {
+        delete canvas.dataset.own;
+        withCat(function () { if (canvas.dataset.who === scene) window.mbSiamese.paint(canvas); });
+        return;
+      }
       if (!own) {
         canvas.width = canvas.height = GRID;
         drawGirl(canvas, GIRLS[scene] || GIRLS.cream, [0, 0], 0);

@@ -894,7 +894,7 @@
         document.head.appendChild(script);
         return;
       }
-      window.mbScene.setColors(stage, own);
+      window.mbScene.setColors(stage, own, who);
       var key = who + night + (own ? own.url : "");
       if (key === paintedScene) return;
       paintedScene = key;
@@ -1043,6 +1043,7 @@
       var nt = config.newTab;
       renderSceneChoice();
       $("nt-scene-mode-row").hidden = $("nt-scene-light-row").hidden = nt.scene === "none";
+      $("nt-scene-sound-row").hidden = nt.scene !== "siamese";
       $("nt-columns-row").hidden = nt.scene !== "none";
       $("nt-gradient-row").hidden = nt.backgroundMode !== "gradient";
       $("nt-image-row").hidden = nt.backgroundMode !== "image";

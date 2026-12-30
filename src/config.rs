@@ -625,6 +625,8 @@ pub enum NtpScene {
     Cream,
     Mint,
     Night,
+    /// The cat: she is petted with a click and sleeps when a bookmark opens.
+    Siamese,
     /// The pictures of the program, or the person's own in their places (see `looks.rs`).
     Own1,
     Own2,
@@ -642,6 +644,7 @@ impl From<String> for NtpScene {
             "cream" => Self::Cream,
             "mint" => Self::Mint,
             "night" => Self::Night,
+            "siamese" => Self::Siamese,
             "own1" => Self::Own1,
             "own2" => Self::Own2,
             "own3" => Self::Own3,
@@ -662,6 +665,7 @@ impl From<NtpScene> for String {
             NtpScene::Cream => "cream".into(),
             NtpScene::Mint => "mint".into(),
             NtpScene::Night => "night".into(),
+            NtpScene::Siamese => "siamese".into(),
             NtpScene::Own1 => "own1".into(),
             NtpScene::Own2 => "own2".into(),
             NtpScene::Own3 => "own3".into(),
@@ -688,6 +692,8 @@ pub struct NewTabPrefs {
     pub scene_mode: NtpSceneMode,
     /// The pointer lights up the page.
     pub scene_light: bool,
+    /// The cat meows and purrs.
+    pub scene_sound: bool,
     pub background_mode: NtpBackgroundMode,
     /// Ambient gradient preset index (0..=3).
     pub gradient_preset: u8,
@@ -717,6 +723,7 @@ impl Default for NewTabPrefs {
             scene: NtpScene::default(),
             scene_mode: NtpSceneMode::default(),
             scene_light: false,
+            scene_sound: true,
             background_mode: NtpBackgroundMode::Solid,
             gradient_preset: 0,
             has_wallpaper: false,
@@ -1457,6 +1464,7 @@ mod tests {
     fn new_tab_scene_defaults_and_names() {
         let old: NewTabPrefs = serde_json::from_str(r#"{"showClock":true}"#).unwrap();
         assert_eq!((old.scene, old.scene_mode, old.scene_light), (NtpScene::Auto, NtpSceneMode::Auto, false));
+        assert!(old.scene_sound, "an older file has no choice about the cat's voice");
         // A file from when the button was hidden: it shows now, and only an own choice stays.
         for (chosen, then) in [("cream", NtpScene::Auto), ("mint", NtpScene::Mint)] {
             let json = format!(r#"{{"newTab":{{"scene":"{chosen}","hideCustomizeTrigger":true}}}}"#);
@@ -1470,7 +1478,7 @@ mod tests {
         assert_eq!(chosen.new_tab.scene, NtpScene::Cream);
         let own: NewTabPrefs = serde_json::from_str(r#"{"scene":"own2","sceneMode":"night","sceneLight":true}"#).unwrap();
         assert_eq!((own.scene, own.scene_mode, own.scene_light), (NtpScene::Own2, NtpSceneMode::Night, true));
-        for name in ["auto", "none", "cream", "mint", "night", "own1", "own2", "own3", "own4", "pack:sandrone-bouquet"] {
+        for name in ["auto", "none", "cream", "mint", "night", "siamese", "own1", "own2", "own3", "own4", "pack:sandrone-bouquet"] {
             assert_eq!(String::from(NtpScene::from(name.to_string())), name);
         }
         for bad in ["pack:", "pack:../x", "own9", "future"] {
