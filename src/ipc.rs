@@ -709,6 +709,8 @@ pub enum IpcMessage {
     },
     /// Trigger an on-demand lightweight GitHub Releases update check.
     CheckForUpdates,
+    /// The update button of the New Tab page: get the new version, or restart into it.
+    GetUpdates,
     /// Toggle Memory Saver directly from the About page.
     SetMemorySaver {
         enabled: bool,
@@ -1006,6 +1008,7 @@ pub fn is_allowed(cap: Capability, msg: &IpcMessage) -> bool {
                 | M::NewTab { .. }
                 | M::NewPrivateWindow
                 | M::ShowUpdate
+                | M::GetUpdates
                 | M::RestartForUpdate
                 | M::UpdateLater
                 | M::DismissUpdate { .. }
@@ -1668,6 +1671,12 @@ mod tests {
             authorize(Capability::About, r#"{"cmd":"showUpdate"}"#, None),
             Ok(IpcMessage::ShowUpdate)
         );
+        let button = r#"{"cmd":"getUpdates"}"#;
+        assert_eq!(authorize(Capability::Chrome, button, None), Ok(IpcMessage::GetUpdates));
+        for cap in [Capability::Settings, Capability::About, Capability::Overlay] {
+            assert_eq!(authorize(cap, button, None), Err(Denied::NotAllowed));
+        }
+        assert_eq!(authorize(Capability::Web, button, Some("tok")), Err(Denied::NotAllowed));
         for denied in [
             r#"{"cmd":"saveConfig","config":{}}"#,
             r#"{"cmd":"resetConfig"}"#,

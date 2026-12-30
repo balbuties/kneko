@@ -146,6 +146,9 @@ impl Stage {
 #[derive(Debug, Default)]
 pub(super) struct Updates {
     pub(super) stage: Stage,
+    /// The button of the New Tab page asked: a new version is downloaded at once, and the restart waits
+    /// for another click.
+    by_button: bool,
     next_check: Option<Instant>,
     remove_leftovers_at: Option<Instant>,
     /// Asked once: how the browser was installed does not change while it runs.
@@ -244,6 +247,34 @@ impl Browser {
         self.open_internal_with_hash(InternalPage::Settings, "about");
     }
 
+    /// The update button of the New Tab page. With a version that waits for it, a restart.
+    pub(super) fn update_button(&mut self) {
+        if self.is_private() {
+            return;
+        }
+        if let Stage::AskRestart { prepared, .. } | Stage::Staged { prepared, .. } = &self.updates.stage {
+            let prepared = prepared.clone();
+            self.restart_or_ask(prepared);
+            if matches!(self.updates.stage, Stage::AskRestart { .. }) {
+                self.show_update(); // it says what the restart would stop
+            }
+            return;
+        }
+        if !self.updates.stage.is_busy() && !self.updates.stage.is_waiting() {
+            self.updates.by_button = true;
+        }
+        self.start_update_check(true);
+    }
+
+    /// What the text under that button is made of.
+    pub(super) fn button_status(&self) -> serde_json::Value {
+        let mut status = self.updates.stage.to_json();
+        if let Some(info) = self.visible_update() {
+            status["version"] = json!(branding::format_display_version(&info.version));
+        }
+        status
+    }
+
     pub(super) fn start_update_check(&mut self, manual: bool) {
         if !branding::SELF_UPDATES {
             return;
@@ -311,6 +342,11 @@ impl Browser {
         self.schedule_update_check(0);
         if !manual {
             self.update_without_asking();
+        } else if std::mem::take(&mut self.updates.by_button)
+            && *self.updates.can_install.get_or_init(update_install::supported)
+        {
+            self.download_update(false);
+            self.updates.by_button = true;
         }
     }
 
@@ -415,7 +451,12 @@ impl Browser {
             }
             Step::NeedsPermission(prepared) if self.updates.automatic => Stage::NeedsPermission(prepared),
             Step::NeedsPermission(prepared) | Step::Ready(prepared) if !self.updates.automatic => {
-                self.restart_or_ask(prepared);
+                if std::mem::take(&mut self.updates.by_button) {
+                    let (downloads, private_windows) = self.stopped_by_restart();
+                    self.set_update_stage(Stage::AskRestart { prepared, downloads, private_windows });
+                } else {
+                    self.restart_or_ask(prepared);
+                }
                 return;
             }
             Step::NeedsPermission(prepared) | Step::Ready(prepared) => {
@@ -433,8 +474,12 @@ impl Browser {
         self.set_update_stage(stage);
     }
 
+    fn stopped_by_restart(&self) -> (usize, u64) {
+        (self.downloads.borrow().active_count(), private_mode::open_windows())
+    }
+
     fn restart_or_ask(&mut self, prepared: Prepared) {
-        let (downloads, private_windows) = (self.downloads.borrow().active_count(), private_mode::open_windows());
+        let (downloads, private_windows) = self.stopped_by_restart();
         if downloads == 0 && private_windows == 0 {
             self.restart_into(&prepared);
         } else {

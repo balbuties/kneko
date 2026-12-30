@@ -2609,7 +2609,7 @@
       var install = $("update-install");
       install.hidden = !found.canInstall;
       install.disabled = !!step;
-      setText(install, MB.t("settings.about." + (stage === "askRestart" ? "updateRestartAnyway" : stage === "staged" ? "updateRestartNow" : failed ? "updateRetry" : "updateInstall")));
+      setText(install, MB.t("settings.about." + (stage === "askRestart" && askRestart() ? "updateRestartAnyway" : stage === "askRestart" || stage === "staged" ? "updateRestartNow" : failed ? "updateRetry" : "updateInstall")));
       $("update-github").classList.toggle("primary", !found.canInstall);
       $("update-skip").disabled = !!step;
     }

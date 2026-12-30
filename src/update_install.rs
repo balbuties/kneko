@@ -1276,7 +1276,7 @@ mod tests {
         };
         write_json(&dir.join(PLAN_FILE), &plan).unwrap();
         let prepared = Prepared { dir: dir.clone() };
-        let prefs = updater::UpdatePrefs::default();
+        let prefs = updater::UpdatePrefs { auto_check: true, auto_install: true, ..Default::default() };
         let urls = ["https://a.test/".to_string()];
         assert_eq!(take_staged(tmp.path(), &prefs, &urls), None, "nobody left it for the next start");
         assert!(!has_leftovers(tmp.path()), "it waits for the person");
@@ -1293,7 +1293,7 @@ mod tests {
             |p: &mut updater::UpdatePrefs| p.auto_install = false,
             |p: &mut updater::UpdatePrefs| p.auto_check = false,
         ] {
-            let mut prefs = updater::UpdatePrefs::default();
+            let mut prefs = updater::UpdatePrefs { auto_check: true, auto_install: true, ..Default::default() };
             change(&mut prefs);
             prepared.stage();
             assert_eq!(take_staged(tmp.path(), &prefs, &[]), None);

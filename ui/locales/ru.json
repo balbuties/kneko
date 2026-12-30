@@ -163,6 +163,15 @@
     "charactersFailed": "Не получилось",
     "charactersRetry": "Повторить",
     "charactersNote": "Вместе с персонажем скачивается её фон. Список приходит с GitHub.",
+    "updateButton": "Проверить обновления",
+    "updateRestart": "Перезапустить сейчас",
+    "updateLooking": "Поиск на GitHub…",
+    "updateLoading": "Загрузка версии {version}… {percent} %",
+    "updateWaits": "Версия {version} готова. Вкладки вернутся после перезапуска.",
+    "updateFound": "Доступна версия {version}. Она в настройках, в разделе «О программе».",
+    "updateNothing": "У вас последняя версия.",
+    "updateFailed": "Не удалось связаться с GitHub. Попробуйте позже.",
+    "updateNotInstalled": "Не удалось установить новую версию. Причина указана в настройках, в разделе «О программе».",
     "openNewTab": "Открыть новую вкладку"
   },
   "settings": {

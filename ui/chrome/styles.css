@@ -2583,6 +2583,17 @@ button.pill:hover {
   display: none;
 }
 
+#ntp-update {
+  width: 100%;
+}
+
+.ntp-drawer-note {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .ntp-presets > *,
 .ntp-gradients > *,
 .ntp-image-actions > * {

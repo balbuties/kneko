@@ -115,6 +115,9 @@
   var charactersEl = null;
   var characters = null; // the last answer to listCharacters
   var sceneRowsEl = null;
+  var updateBtn = null;
+  var updateText = null;
+  var updateAsked = false; // pressed since the panel opened: old results are not shown again
   var optLightEl = null;
   var colsSecEl = null;
 
@@ -320,6 +323,10 @@
             '<label class="ntp-toggle-row"><span data-i18n="newtab.sceneLight"></span><input id="ntp-opt-light" class="switch" type="checkbox"></label>' +
           "</div>" +
         "</section>" +
+        '<section class="ntp-drawer-sec" id="ntp-update-sec">' +
+          '<button type="button" class="drawer-btn" id="ntp-update"></button>' +
+          '<div class="ntp-drawer-note" id="ntp-update-text" role="status" hidden></div>' +
+        "</section>" +
         '<section class="ntp-drawer-sec">' +
           '<div class="ntp-drawer-label" id="ntp-bg-mode-label" data-i18n="newtab.background"></div>' +
           '<div class="ntp-seg" role="radiogroup" aria-labelledby="ntp-bg-mode-label">' +
@@ -400,6 +407,12 @@
     optHideTriggerEl = aside.querySelector("#ntp-opt-hide-trigger");
     scenesBox = aside.querySelector("#ntp-scenes");
     sceneRowsEl = aside.querySelector("#ntp-scene-rows");
+    updateBtn = aside.querySelector("#ntp-update");
+    updateText = aside.querySelector("#ntp-update-text");
+    updateBtn.addEventListener("click", function () {
+      updateAsked = true;
+      MB.send({ cmd: "getUpdates" });
+    });
     optLightEl = aside.querySelector("#ntp-opt-light");
     colsSecEl = aside.querySelector("#ntp-cols-sec");
 
@@ -963,6 +976,7 @@
   function closeDrawer() {
     if (!drawerEl) return;
     drawerEl.hidden = true;
+    updateAsked = false;
     drawerEl.classList.remove("choosing");
     charactersEl.replaceChildren();
     characters = null;
@@ -1073,12 +1087,33 @@
     }));
   }
 
+  // A new version of the browser: got by one click, opened by the next.
+  function syncUpdate() {
+    var u = lastInfo && lastInfo.updates;
+    drawerEl.querySelector("#ntp-update-sec").hidden = !u;
+    if (!u) return;
+    var waits = u.stage === "askRestart" || u.stage === "staged";
+    var working = ["downloading", "verifying", "installing", "restarting"].indexOf(u.stage) >= 0;
+    var version = u.version || "";
+    updateBtn.disabled = working || u.stage === "checking";
+    updateBtn.textContent = MB.t(waits ? "newtab.updateRestart" : "newtab.updateButton");
+    updateText.textContent = u.stage === "checking" ? MB.t("newtab.updateLooking")
+      : waits ? MB.t("newtab.updateWaits", { version: version })
+      : working ? MB.t("newtab.updateLoading", { version: version, percent: u.stage === "downloading" ? u.percent : 100 })
+      : u.stage === "installFailed" ? MB.t("newtab.updateNotInstalled")
+      : u.stage === "checkFailed" ? MB.t("newtab.updateFailed")
+      : version ? MB.t("newtab.updateFound", { version: version })
+      : u.stage === "upToDate" ? MB.t("newtab.updateNothing") : "";
+    updateText.hidden = !updateText.textContent || !(updateAsked || working || waits);
+  }
+
   function syncDrawer() {
     if (!drawerEl) return;
     presetsEl.querySelectorAll(".drawer-btn").forEach(function (btn) {
       setPressed(btn, matchesPreset(prefs, PRESETS[btn.dataset.preset]));
     });
     syncSceneButtons();
+    syncUpdate();
     if (characters && drawerEl.classList.contains("choosing")) renderCharacters(characters);
     drawerEl.querySelectorAll('input[name="ntp-scene-mode"]').forEach(function (r) {
       r.checked = r.value === prefs.sceneMode;

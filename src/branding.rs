@@ -29,9 +29,9 @@ pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Whether this copy comes from the Microsoft Store, which updates and removes it (`--features store`).
 pub const FROM_STORE: bool = cfg!(feature = "store");
 
-/// Whether this project publishes releases that a copy can update to. Set it to `true` together with
-/// the first release: until then nobody is asked, neither at start nor by a click.
-const HAS_RELEASES: bool = false;
+/// Whether this project publishes releases that a copy can update to. While it is `false` nobody is
+/// asked, neither at start nor by a click.
+const HAS_RELEASES: bool = true;
 
 /// Whether this copy looks for new versions and installs them by itself.
 pub const SELF_UPDATES: bool = HAS_RELEASES && !FROM_STORE;

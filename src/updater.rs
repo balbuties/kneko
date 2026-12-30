@@ -1,9 +1,9 @@
 //! Minimalist, privacy-respecting update checker with zero background daemon.
 //!
 //! * Never holds the start: the first check comes after the window is drawn.
-//! * With [`UpdatePrefs::auto_install`] (the default) one check at every start, and one every
-//!   24 hours (`CHECK_INTERVAL_SECS`) in windows that stay open for days. Without it, one every
-//!   24 hours at most. [`UpdatePrefs::auto_check`] turns all of it off. A check that failed (no
+//! * Without a choice of the person nothing is asked but by a click. With
+//!   [`UpdatePrefs::auto_check`] one check every 24 hours (`CHECK_INTERVAL_SECS`) at most, and with
+//!   [`UpdatePrefs::auto_install`] too, one more at every start. A check that failed (no
 //!   network) is tried again after `RETRY_SECS`.
 //! * Uses `If-None-Match` (`ETag`) so unchanged checks return `304 Not Modified`
 //!   with zero body bytes transferred.
@@ -266,6 +266,9 @@ pub fn is_newer(current: &str, candidate: &str) -> bool {
 pub struct UpdatePrefs {
     pub auto_check: bool,
     pub last_checked: i64,
+    /// The person turned the checks or the installing on or off. Until then only a click looks for a
+    /// new version, whatever a file says that was written while updates were off for everyone.
+    pub automatic_chosen: bool,
     pub etag: String,
     pub skipped_version: String,
     /// Download a new version and install it without a click, soon after the browser opens.
@@ -291,6 +294,9 @@ impl UpdatePrefs {
     pub fn sanitize(&mut self, current_version: &str) {
         if !self.channel_chosen {
             self.channel = UpdateChannel::default_for_version(current_version);
+        }
+        if !self.automatic_chosen {
+            (self.auto_check, self.auto_install) = (false, false);
         }
         if self.checked_by != current_version {
             self.checked_by = current_version.to_string();
@@ -328,6 +334,7 @@ impl UpdatePrefs {
     /// checks wrote since then stays; only the choices on the page change.
     pub fn accept_choices(&self, from_page: &Self) -> Self {
         let mut next = Self { auto_check: from_page.auto_check, auto_install: from_page.auto_install, ..self.clone() };
+        next.automatic_chosen |= (next.auto_check, next.auto_install) != (self.auto_check, self.auto_install);
         if from_page.channel != self.channel {
             next.choose_channel(from_page.channel);
             // Back to the defaults: follow the version again.
@@ -346,11 +353,12 @@ impl UpdatePrefs {
 impl Default for UpdatePrefs {
     fn default() -> Self {
         Self {
-            auto_check: true,
+            auto_check: false,
             last_checked: 0,
+            automatic_chosen: false,
             etag: String::new(),
             skipped_version: String::new(),
-            auto_install: true,
+            auto_install: false,
             last_failed_auto_update_version: String::new(),
             last_failed_auto_update_reason: String::new(),
             cached_latest: None,
@@ -759,25 +767,41 @@ mod tests {
     use std::net::TcpListener;
 
     #[test]
-    fn updates_install_themselves_unless_told_otherwise() {
-        // New profiles, and files of versions that did not know the setting.
-        let old: UpdatePrefs = serde_json::from_str(r#"{"autoCheck":true,"skippedVersion":""}"#).unwrap();
+    fn only_a_choice_of_the_person_makes_updates_automatic() {
+        // New profiles, and files from when updates were off for everyone.
+        let mut old: UpdatePrefs = serde_json::from_str(r#"{"autoCheck":true,"autoInstall":true}"#).unwrap();
+        old.sanitize("1.0.0-beta.6");
         for prefs in [UpdatePrefs::default(), old] {
-            assert!(prefs.auto_install && prefs.is_automatic());
+            assert!(!prefs.auto_check && !prefs.auto_install);
+            assert_eq!(next_auto_check(&prefs, 0), None);
+            let mut chosen = prefs.accept_choices(&automatic());
+            chosen.sanitize("1.0.0-beta.6");
+            assert!(chosen.is_automatic() && !prefs.accept_choices(&prefs).automatic_chosen);
+        }
+    }
+
+    fn automatic() -> UpdatePrefs {
+        UpdatePrefs { auto_check: true, auto_install: true, automatic_chosen: true, ..UpdatePrefs::default() }
+    }
+
+    #[test]
+    fn automatic_updates_leave_out_what_was_refused() {
+        {
+            let prefs = automatic();
             assert!(may_install_itself(&prefs, "1.0.0-beta.6", "1.0.0-beta.7"));
             assert!(!may_install_itself(&prefs, "1.0.0-beta.6", "1.0.0-beta.6"));
         }
-        let page = UpdatePrefs { auto_install: false, ..UpdatePrefs::default() };
-        assert!(!UpdatePrefs::default().accept_choices(&page).auto_install, "the switch is a choice of the page");
-        let no_checks = UpdatePrefs { auto_check: false, ..UpdatePrefs::default() };
+        let page = UpdatePrefs { auto_install: false, ..automatic() };
+        assert!(!automatic().accept_choices(&page).auto_install, "the switch is a choice of the page");
+        let no_checks = UpdatePrefs { auto_check: false, ..automatic() };
         assert!(!may_install_itself(&no_checks, "1.0.0", "1.0.1"));
-        let skipped = UpdatePrefs { skipped_version: "1.0.1".into(), ..UpdatePrefs::default() };
+        let skipped = UpdatePrefs { skipped_version: "1.0.1".into(), ..automatic() };
         assert!(!may_install_itself(&skipped, "1.0.0", "1.0.1") && may_install_itself(&skipped, "1.0.0", "1.0.2"));
     }
 
     #[test]
     fn a_version_that_failed_is_not_tried_again_by_itself() {
-        let mut prefs = UpdatePrefs::default();
+        let mut prefs = automatic();
         prefs.remember_failure("1.0.0-beta.7", "helper-225".into());
         let saved = serde_json::to_string(&prefs).unwrap();
         assert!(saved.contains(r#""lastFailedAutoUpdateVersion":"1.0.0-beta.7""#), "{saved}");
@@ -847,7 +871,7 @@ mod tests {
     fn automatic_checks_run_once_a_day() {
         const NOW: i64 = 1_700_000_000;
         let day = CHECK_INTERVAL_SECS;
-        let checked = |last_checked| UpdatePrefs { last_checked, ..Default::default() };
+        let checked = |last_checked| UpdatePrefs { auto_check: true, last_checked, ..Default::default() };
         assert_eq!(next_auto_check(&checked(0), NOW), Some(0), "never checked");
         assert_eq!(next_auto_check(&checked(NOW), NOW), Some(day as u64), "just checked: the next is planned");
         assert_eq!(next_auto_check(&checked(NOW - day + 60), NOW), Some(60));

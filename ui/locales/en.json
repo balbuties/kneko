@@ -163,6 +163,15 @@
     "charactersFailed": "That didn’t work",
     "charactersRetry": "Try again",
     "charactersNote": "Each download brings the character and her background. The list comes from GitHub.",
+    "updateButton": "Check for updates",
+    "updateRestart": "Restart now",
+    "updateLooking": "Looking on GitHub…",
+    "updateLoading": "Getting version {version}… {percent}%",
+    "updateWaits": "Version {version} is ready. Your tabs come back after the restart.",
+    "updateFound": "Version {version} is available. You can get it in Settings, under About.",
+    "updateNothing": "You have the latest version.",
+    "updateFailed": "Couldn’t reach GitHub. Try again later.",
+    "updateNotInstalled": "Couldn’t install the new version. Settings, under About, says why.",
     "openNewTab": "Open New Tab"
   },
   "settings": {

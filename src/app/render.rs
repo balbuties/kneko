@@ -44,6 +44,8 @@ struct NewTabInfo<'a> {
     /// The first bookmarks, only while the page shows them around the girl.
     bookmarks: Vec<BarItem<'a>>,
     looks: Vec<LookInfo<'a>>,
+    /// What the update button says. None where nothing updates itself.
+    updates: Option<serde_json::Value>,
     is_private: bool,
     prefs: &'a NewTabPrefs,
     wallpaper_url: Option<String>,
@@ -354,6 +356,7 @@ impl Browser {
                     self.bookmarks.iter().take(RING_ITEMS).map(|b| self.bar_item(b)).collect()
                 },
                 looks: self.look_infos(),
+                updates: (crate::branding::SELF_UPDATES && !is_private).then(|| self.button_status()),
                 is_private,
                 prefs: &self.config.new_tab,
                 wallpaper_url,

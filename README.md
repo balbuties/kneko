@@ -6,10 +6,10 @@
   A small, anime themed browser that is careful with your memory.
 </p>
 <p align="center">
-  1.0-b7.4 &bull; Mochi (Open Sea) &middot; MIT &middot; <a href="VERSIONING.md">Versioning</a> &middot; <a href="design.md">Design</a>
+  1.0-b7.5 &bull; Mochi (Open Sea) &middot; MIT &middot; <a href="VERSIONING.md">Versioning</a> &middot; <a href="design.md">Design</a>
 </p>
 <p align="center">
-  <a href="https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.4/kneko-v1.0.0-beta.7.4-windows-x64-setup.exe"><b>Download for Windows</b></a> &middot; <a href="https://github.com/balbuties/kneko/releases">All downloads</a>
+  <a href="https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.5/kneko-v1.0.0-beta.7.5-windows-x64-setup.exe"><b>Download for Windows</b></a> &middot; <a href="https://github.com/balbuties/kneko/releases">All downloads</a>
 </p>
 
 Kneko is an open-source desktop browser written in Rust (`tao` + `wry`, edition 2024). Instead of bundling Chromium, it uses the web engine already installed on your system (WebView2 on Windows, WebKitGTK 4.1 on Linux, WKWebView on macOS) behind a frameless interface made of plain embedded HTML, CSS, and JavaScript. The Windows release binary is about **5.9 MB** (`lto = "fat"`, stripped, no executable packer) with no Electron, Node.js, React, bundler, telemetry, or background update daemon.
@@ -63,7 +63,7 @@ This is Kneko Light. [Kneko for Firefox](https://github.com/balbuties/kneko-fire
 
 ## Installation
 
-**Windows 10 and 11:** download [the installer](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.4/kneko-v1.0.0-beta.7.4-windows-x64-setup.exe) and open it. It needs no administrator rights. There is also [a ZIP file](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.4/kneko-v1.0.0-beta.7.4-windows-x64-portable.zip) that runs without installing: unpack it and open `kneko.exe`.
+**Windows 10 and 11:** download [the installer](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.5/kneko-v1.0.0-beta.7.5-windows-x64-setup.exe) and open it. It needs no administrator rights. There is also [a ZIP file](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.5/kneko-v1.0.0-beta.7.5-windows-x64-portable.zip) that runs without installing: unpack it and open `kneko.exe`.
 
 Kneko has no paid signature, so Windows may say "Windows protected your PC". **More info**, then **Run anyway** opens it. `SHA256SUMS.txt` on the [download page](https://github.com/balbuties/kneko/releases) lets you check that a file is the one built here.
 
@@ -73,7 +73,11 @@ Or [build it from source](#build-from-source).
 
 ### Updates
 
-Off for now: the browser never looks for a new version. New versions are on the [download page](https://github.com/balbuties/kneko/releases); installing one over the old one keeps your data. `HAS_RELEASES` in `src/branding.rs` turns the updater on.
+**Customize** on the New Tab page has the button **Check for updates**. It looks on GitHub and downloads a new version; **Restart now** opens it with your tabs. Nothing is asked before you press it, unless you turn on automatic updates in **Settings > About**. Versions up to 1.0-b7.4 don't have the button: install a newer one over them once, your data stays.
+
+### More characters
+
+**Customize > Get more characters** shows a list with pictures. A download brings the character with her own background. New ones are added to [`characters`](https://github.com/balbuties/kneko/tree/main/characters) and show up in the list without a new version; `sketches/pack_character.py` makes the file for one.
 
 ## Screenshots
 
@@ -117,7 +121,7 @@ Kneko itself takes about 20 MB of that. The rest belongs to the web engine and t
 - **Isolated Private Browsing (`src/private_mode.rs`):** ephemeral profile per private window (`Ctrl+Shift+N` or `--private`), zero writes to `storage.sqlite3`, `session.json`, or `config/`, hardened privacy defaults, automatic cleanup on close, and defensive orphan cleanup on startup.
 - **Multi-profile Migration v3 (`src/migration.rs`):** auto-detects profiles from Chrome, Edge, Brave, Opera/GX, Vivaldi, Chromium, Arc (Windows), Firefox, LibreWolf, Waterfox, and Zen; scans preview counts; reads temporary read-only copies; preserves nested bookmark folders (`bookmark_folders`), history range (`days30`/`days90`/`all`), Top Sites, and search engines (`Web Data`) with one-click Undo (`import_batch_id`), plus Netscape HTML and JSON backup/restore.
 - **Site Scripts & Styles (`src/userscripts.rs`):** per-domain Custom CSS and isolated JS rules with zero access to browser IPC or tokens and zero RAM cost when empty.
-- **Automatic and one-click updates (off for now, `src/updater.rs`, `src/update_install.rs`):** checks GitHub Releases at each start (at most once a day with automatic updates off) using `ETag`/`304`, on the Harbor (Stable) or Open Sea (Beta) channel. **Update and restart** downloads the file for your system, checks its SHA-256, swaps it with a way back and restores tabs, groups and drafts. It works with the Windows installer and portable versions, the Linux AppImage, `.deb` and single binary, and the macOS app. No daemon, no scheduled task.
+- **Automatic and one-click updates (only by a click until you turn them on, `src/updater.rs`, `src/update_install.rs`):** checks GitHub Releases at each start (at most once a day with automatic updates off) using `ETag`/`304`, on the Harbor (Stable) or Open Sea (Beta) channel. **Update and restart** downloads the file for your system, checks its SHA-256, swaps it with a way back and restores tabs, groups and drafts. It works with the Windows installer and portable versions, the Linux AppImage, `.deb` and single binary, and the macOS app. No daemon, no scheduled task.
 - **Internal pages:** `kneko://newtab`, `kneko://welcome`, `kneko://settings` (11 sections), `kneko://passwords`, `kneko://stats`, `kneko://bookmarks`, `kneko://history`, `kneko://downloads`, `kneko://about`, `kneko://error`, and `kneko://https-warning`.
 
 ## Build from source
@@ -256,7 +260,7 @@ cargo test
 
 ## Known limitations
 
-- **Beta status (`1.0-b7.4`):** Kneko is actively polished on the **Open Sea** channel; the installers have no paid signature, and a program that you build yourself has no commercial signature, so Windows SmartScreen or macOS Gatekeeper may show a warning.
+- **Beta status (`1.0-b7.5`):** Kneko is actively polished on the **Open Sea** channel; the installers have no paid signature, and a program that you build yourself has no commercial signature, so Windows SmartScreen or macOS Gatekeeper may show a warning.
 - **WebView2 baseline floor:** on modern Windows, WebView2's multi-process baseline (`~102 MB` private at 0 tabs in the latest run) dominates total idle RAM even while the Rust browser process stays at `4.30 MB` idle (`5.37 MB` with 10 active tabs).
 - **Reading view:** formulas are shown as TeX text, not drawn. A home page or a video page has no article, or an odd one.
 - **Saved passwords:** showing, copying, editing and exporting them asks for your Windows PIN, face or finger. Without one of these set up, and on Linux and macOS, nothing asks. As in other browsers, a harmful program that runs under your own account could still read them.
@@ -267,7 +271,7 @@ cargo test
 
 Kneko uses **Harbor** (Stable / *Latest*), **Open Sea** (Beta & RC / *Pre-release*), and future **Storm** (Nightly) channels with a codename for each line of versions, backed by SemVer 2.0.0. See [`VERSIONING.md`](VERSIONING.md).
 
-- **Current — `1.0-b7.4` (Mochi, `1.0.0-beta.7.4`, Open Sea):** French and Russian, search in Settings, page videos in screen recordings and optional SmartScreen on Windows, automatic updates, addresses completed as you type, every ad-block rule on Linux, build attestations, frameless chrome, multi-part Rust downloader & native Downloads popover, open-canvas `kneko://error` with on-demand diagnostics, local `kneko://stats`, native context menus with toolbar hide/restore, public AdBlock list tiers, live 2-column New Tab Mini-Preview, encrypted local vault & smart login popup, in-app uninstaller, Migration v3 with Undo, 10 themes, 4 colour sets with a day and a night version, 8 cats for the window icon + Custom Theme Studio, Vertical Sidebar, Tab Groups, Split View, and `en` / `pt-BR` / `fr` / `ru`.
+- **Current — `1.0-b7.5` (Mochi, `1.0.0-beta.7.5`, Open Sea):** French and Russian, search in Settings, page videos in screen recordings and optional SmartScreen on Windows, automatic updates, addresses completed as you type, every ad-block rule on Linux, build attestations, frameless chrome, multi-part Rust downloader & native Downloads popover, open-canvas `kneko://error` with on-demand diagnostics, local `kneko://stats`, native context menus with toolbar hide/restore, public AdBlock list tiers, live 2-column New Tab Mini-Preview, encrypted local vault & smart login popup, in-app uninstaller, Migration v3 with Undo, 10 themes, 4 colour sets with a day and a night version, 8 cats for the window icon + Custom Theme Studio, Vertical Sidebar, Tab Groups, Split View, and `en` / `pt-BR` / `fr` / `ru`.
 - **Next:** turning on updates.
 
 ## Contributing
@@ -276,4 +280,4 @@ Issues and pull requests are welcome. Before opening a PR, run `cargo clippy --a
 
 ## License
 
-Released under the [MIT License](LICENSE), except for the pictures in `assets/looks`: they are fan art, and the characters and artwork behind them belong to their creators. Kneko is based on [Gunwale](https://github.com/Hansolox80/gunwale), also MIT, whose copyright line stays in that file. A few libraries and the public-suffix data are under the Mozilla Public License 2.0, and the driver interface of `linux_egl.c` comes from libglvnd: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Released under the [MIT License](LICENSE), except for the pictures in `assets/looks` and `characters`: they are fan art, and the characters and artwork behind them belong to their creators. Kneko is based on [Gunwale](https://github.com/Hansolox80/gunwale), also MIT, whose copyright line stays in that file. A few libraries and the public-suffix data are under the Mozilla Public License 2.0, and the driver interface of `linux_egl.c` comes from libglvnd: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

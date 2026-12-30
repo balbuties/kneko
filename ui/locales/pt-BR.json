@@ -163,6 +163,15 @@
     "charactersFailed": "Não deu certo",
     "charactersRetry": "Tentar novamente",
     "charactersNote": "Cada download traz a personagem e o fundo dela. A lista vem do GitHub.",
+    "updateButton": "Verificar atualizações",
+    "updateRestart": "Reiniciar agora",
+    "updateLooking": "Procurando no GitHub…",
+    "updateLoading": "Baixando a versão {version}… {percent}%",
+    "updateWaits": "A versão {version} está pronta. Suas abas voltam depois de reiniciar.",
+    "updateFound": "A versão {version} está disponível. Ela está em Configurações, em Sobre.",
+    "updateNothing": "Você tem a versão mais recente.",
+    "updateFailed": "Não foi possível acessar o GitHub. Tente mais tarde.",
+    "updateNotInstalled": "Não foi possível instalar a nova versão. Configurações, em Sobre, diz o motivo.",
     "openNewTab": "Abrir nova aba"
   },
   "settings": {

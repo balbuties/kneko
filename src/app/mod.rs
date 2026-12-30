@@ -3560,6 +3560,7 @@ impl Browser {
                 }
             }
             IpcMessage::CheckForUpdates => self.start_update_check(true),
+            IpcMessage::GetUpdates => self.update_button(),
             IpcMessage::SetMemorySaver { enabled } => {
                 let performance = &mut self.config.performance;
                 if (performance.memory_saver || performance.lite) != enabled {

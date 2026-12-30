@@ -163,6 +163,15 @@
     "charactersFailed": "Échec",
     "charactersRetry": "Réessayer",
     "charactersNote": "Chaque téléchargement contient le personnage et son arrière-plan. La liste vient de GitHub.",
+    "updateButton": "Rechercher les mises à jour",
+    "updateRestart": "Redémarrer maintenant",
+    "updateLooking": "Recherche sur GitHub…",
+    "updateLoading": "Téléchargement de la version {version}… {percent} %",
+    "updateWaits": "La version {version} est prête. Vos onglets reviennent après le redémarrage.",
+    "updateFound": "La version {version} est disponible. Elle se trouve dans Paramètres, sous À propos.",
+    "updateNothing": "Vous avez la dernière version.",
+    "updateFailed": "GitHub est injoignable. Réessayez plus tard.",
+    "updateNotInstalled": "La nouvelle version n’a pas pu être installée. Paramètres, sous À propos, indique pourquoi.",
     "openNewTab": "Ouvrir un nouvel onglet"
   },
   "settings": {
