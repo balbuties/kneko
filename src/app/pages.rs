@@ -173,6 +173,7 @@ impl Browser {
                 "autostartBlocked": startup::is_autostart_blocked_by_os(),
                 "adblockSources": crate::adblock::sources_for_tier(self.config.adblock.tier),
                 "adblockRuleCount": self.adblock.active_rule_count(),
+                "trackers": self.trackers.borrow().names(),
             }),
             Capability::Welcome => json!({
                 "type": "state",
@@ -1063,6 +1064,10 @@ impl Browser {
         if self.clearing.is_some() {
             return; // already running
         }
+        if history {
+            self.trackers.borrow_mut().forget_sites();
+            self.save_trackers();
+        }
         let cutoff = range.cutoff_since(unix_now());
         let clear_favicons = favicons || cache;
         let engine = cache || cookies;
@@ -1177,6 +1182,8 @@ impl Browser {
         self.stored_downloads.clear();
         self.userscripts.rules.clear();
         let _ = std::fs::remove_file(self.paths.userscripts_file());
+        self.trackers.borrow_mut().forget();
+        self.save_trackers();
         if let Some(v) = &self.vault {
             let _ = v.wipe_all();
         }

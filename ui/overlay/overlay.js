@@ -40,6 +40,7 @@
     clock: circle(8, 8, 5.5) + "M8 5v3.2l2 1.3",
     star: "M8 2.6l1.6 3.4 3.7.4-2.8 2.5.8 3.7L8 10.7l-3.3 1.9.8-3.7-2.8-2.5 3.7-.4Z",
     shield: "M8 2.3 3.3 4.1v3.6c0 3 2 5.2 4.7 6 2.7-.8 4.7-3 4.7-6V4.1Z",
+    eyeOff: "M2 8s2.2-3.9 6-3.9S14 8 14 8s-2.2 3.9-6 3.9S2 8 2 8ZM6.3 8a1.7 1.7 0 1 0 3.4 0 1.7 1.7 0 0 0-3.4 0M2.8 2.8l10.4 10.4",
     key: circle(5.4, 8, 2.6) + "M8 8h5.5M11.5 8v2.2M13.5 8v1.6",
     user: circle(8, 5.4, 2.4) + "M3.2 13.2a4.8 4.8 0 0 1 9.6 0",
     file: "M4.5 2.5h4.6l2.4 2.4v8.6h-7ZM9 2.5V5h2.5",
@@ -455,6 +456,53 @@
     return { row: row, value: value };
   }
 
+  function switchRow(parent, text, change) {
+    var row = el("label", "switch-row");
+    row.appendChild(el("span", "switch-name", text));
+    var input = el("input", "switch");
+    input.type = "checkbox";
+    input.addEventListener("change", function () { change(input.checked); });
+    row.appendChild(input);
+    parent.appendChild(row);
+    return input;
+  }
+
+  // The blocker of companies that follow the person.
+  function renderTrackers(content) {
+    var host = content.host || "";
+    refs = { key: host, note: el("p", "note"), names: el("p", "note"), here: null, every: null };
+    var body = el("div", "body");
+    body.appendChild(refs.note);
+    var section = el("div", "section");
+    if (host) {
+      refs.here = switchRow(section, MB.t("overlay.onSite", { host: host }), function (on) {
+        MB.send({ cmd: "setSiteException", allowFollowers: !on });
+      });
+    }
+    refs.every = switchRow(section, MB.t("overlay.onEverySite"), function (on) {
+      MB.send({ cmd: "setBlocking", trackers: on });
+    });
+    section.appendChild(refs.names);
+    panel.append(head(icon("eyeOff"), MB.t("overlay.trackersTitle")), body, section,
+      foot(MB.t("overlay.shieldSettings"), function () { openPage("settings"); }));
+    setText(refs.note, MB.t("overlay.trackersNote"));
+    patchTrackers(content);
+  }
+
+  function patchTrackers(content) {
+    if (refs.key !== (content.host || "")) return false;
+    var names = content.names || [];
+    panel.dataset.state = content.here ? "on" : "off";
+    refs.every.checked = !!content.enabled;
+    if (refs.here) {
+      refs.here.checked = !!content.here;
+      refs.here.disabled = !content.enabled;
+    }
+    refs.names.hidden = !names.length;
+    setText(refs.names, names.length ? MB.t("overlay.trackersStopped", { list: joinList(names) }) : "");
+    return true;
+  }
+
   function renderShield(content) {
     var m = shieldModel(content);
     var on = m.state === "on";
@@ -463,7 +511,7 @@
 
     var body = el("div", "body");
     body.appendChild(refs.status);
-    if (on) {
+    if (on && m.host) {
       var headline = el("p", "headline");
       var requests = countRow("overlay.blockedNetwork");
       var hidden = countRow("overlay.blockedCosmetic");
@@ -490,6 +538,9 @@
     }
     body.appendChild(refs.also);
     panel.append(head(icon("shield"), MB.t("overlay.shieldTitle")), body);
+    var every = el("div", "section");
+    refs.every = switchRow(every, MB.t("overlay.onEverySite"), function (on) { MB.send({ cmd: "setBlocking", ads: on }); });
+    panel.appendChild(every);
 
     if (m.dark !== null) {
       var look = el("div", "section");
@@ -526,7 +577,9 @@
   function patchShield(content) {
     var m = shieldModel(content);
     if (refs.key !== m.key) return false;
+    refs.every.checked = m.state !== "off";
     setText(refs.status, m.state === "off" ? MB.t("overlay.shieldOff")
+      : !m.host ? MB.t("overlay.shieldReady")
       : MB.t(m.state === "paused" ? "overlay.shieldPaused" : "overlay.shieldOn", { host: m.host }));
     refs.also.hidden = !m.active.length;
     setText(refs.also, m.active.length ? MB.t("overlay.shieldActiveProtections", { list: joinList(m.active) }) : "");
@@ -1290,6 +1343,7 @@
     find: { render: renderFind },
     bookmark: { render: renderBookmark },
     shield: { render: renderShield, patch: patchShield, fade: true },
+    trackers: { render: renderTrackers, patch: patchTrackers, fade: true },
     downloads: { render: renderDownloads, patch: patchDownloads, fade: true },
     tabSearch: { render: renderTabSearch, patch: patchTabSearch },
     hoverCard: { render: renderHoverCard },
@@ -1354,7 +1408,7 @@
   document.addEventListener("visibilitychange", refocus);
 
   // Popovers close when they lose focus (a click anywhere else).
-  var CLOSE_ON_BLUR = ["bookmark", "shield", "downloads", "tabSearch", "contextMenu", "passwordAutofill"];
+  var CLOSE_ON_BLUR = ["bookmark", "shield", "trackers", "downloads", "tabSearch", "contextMenu", "passwordAutofill"];
 
   window.addEventListener("blur", function () {
     if (!current || CLOSE_ON_BLUR.indexOf(current.panel) < 0) return;

@@ -6,10 +6,10 @@
   A small, anime themed browser that is careful with your memory.
 </p>
 <p align="center">
-  1.0-b7.7 &bull; Mochi (Open Sea) &middot; MIT &middot; <a href="VERSIONING.md">Versioning</a> &middot; <a href="design.md">Design</a>
+  1.0-b7.8 &bull; Mochi (Open Sea) &middot; MIT &middot; <a href="VERSIONING.md">Versioning</a> &middot; <a href="design.md">Design</a>
 </p>
 <p align="center">
-  <a href="https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.7/kneko-v1.0.0-beta.7.7-windows-x64-setup.exe"><b>Download for Windows</b></a> &middot; <a href="https://github.com/balbuties/kneko/releases">All downloads</a>
+  <a href="https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.8/kneko-v1.0.0-beta.7.8-windows-x64-setup.exe"><b>Download for Windows</b></a> &middot; <a href="https://github.com/balbuties/kneko/releases">All downloads</a>
 </p>
 
 Kneko is an open-source desktop browser written in Rust (`tao` + `wry`, edition 2024). Instead of bundling Chromium, it uses the web engine already installed on your system (WebView2 on Windows, WebKitGTK 4.1 on Linux, WKWebView on macOS) behind a frameless interface made of plain embedded HTML, CSS, and JavaScript. The Windows release binary is about **5.9 MB** (`lto = "fat"`, stripped, no executable packer) with no Electron, Node.js, React, bundler, telemetry, or background update daemon.
@@ -63,7 +63,7 @@ This is Kneko Light. [Kneko for Firefox](https://github.com/balbuties/kneko-fire
 
 ## Installation
 
-**Windows 10 and 11:** download [the installer](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.7/kneko-v1.0.0-beta.7.7-windows-x64-setup.exe) and open it. It needs no administrator rights. There is also [a ZIP file](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.7/kneko-v1.0.0-beta.7.7-windows-x64-portable.zip) that runs without installing: unpack it and open `kneko.exe`.
+**Windows 10 and 11:** download [the installer](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.8/kneko-v1.0.0-beta.7.8-windows-x64-setup.exe) and open it. It needs no administrator rights. There is also [a ZIP file](https://github.com/balbuties/kneko/releases/download/v1.0.0-beta.7.8/kneko-v1.0.0-beta.7.8-windows-x64-portable.zip) that runs without installing: unpack it and open `kneko.exe`.
 
 Kneko has no paid signature, so Windows may say "Windows protected your PC". **More info**, then **Run anyway** opens it. `SHA256SUMS.txt` on the [download page](https://github.com/balbuties/kneko/releases) lets you check that a file is the one built here.
 
@@ -260,7 +260,7 @@ cargo test
 
 ## Known limitations
 
-- **Beta status (`1.0-b7.7`):** Kneko is actively polished on the **Open Sea** channel; the installers have no paid signature, and a program that you build yourself has no commercial signature, so Windows SmartScreen or macOS Gatekeeper may show a warning.
+- **Beta status (`1.0-b7.8`):** Kneko is actively polished on the **Open Sea** channel; the installers have no paid signature, and a program that you build yourself has no commercial signature, so Windows SmartScreen or macOS Gatekeeper may show a warning.
 - **WebView2 baseline floor:** on modern Windows, WebView2's multi-process baseline (`~102 MB` private at 0 tabs in the latest run) dominates total idle RAM even while the Rust browser process stays at `4.30 MB` idle (`5.37 MB` with 10 active tabs).
 - **Reading view:** formulas are shown as TeX text, not drawn. A home page or a video page has no article, or an odd one.
 - **Saved passwords:** showing, copying, editing and exporting them asks for your Windows PIN, face or finger. Without one of these set up, and on Linux and macOS, nothing asks. As in other browsers, a harmful program that runs under your own account could still read them.
@@ -271,7 +271,7 @@ cargo test
 
 Kneko uses **Harbor** (Stable / *Latest*), **Open Sea** (Beta & RC / *Pre-release*), and future **Storm** (Nightly) channels with a codename for each line of versions, backed by SemVer 2.0.0. See [`VERSIONING.md`](VERSIONING.md).
 
-- **Current — `1.0-b7.7` (Mochi, `1.0.0-beta.7.7`, Open Sea):** French and Russian, search in Settings, page videos in screen recordings and optional SmartScreen on Windows, automatic updates, addresses completed as you type, every ad-block rule on Linux, build attestations, frameless chrome, multi-part Rust downloader & native Downloads popover, open-canvas `kneko://error` with on-demand diagnostics, local `kneko://stats`, native context menus with toolbar hide/restore, public AdBlock list tiers, live 2-column New Tab Mini-Preview, encrypted local vault & smart login popup, in-app uninstaller, Migration v3 with Undo, 10 themes, 4 colour sets with a day and a night version, 8 cats for the window icon + Custom Theme Studio, Vertical Sidebar, Tab Groups, Split View, and `en` / `pt-BR` / `fr` / `ru`.
+- **Current — `1.0-b7.8` (Mochi, `1.0.0-beta.7.8`, Open Sea):** French and Russian, search in Settings, page videos in screen recordings and optional SmartScreen on Windows, automatic updates, addresses completed as you type, every ad-block rule on Linux, build attestations, frameless chrome, multi-part Rust downloader & native Downloads popover, open-canvas `kneko://error` with on-demand diagnostics, local `kneko://stats`, native context menus with toolbar hide/restore, public AdBlock list tiers, live 2-column New Tab Mini-Preview, encrypted local vault & smart login popup, in-app uninstaller, Migration v3 with Undo, 10 themes, 4 colour sets with a day and a night version, 8 cats for the window icon + Custom Theme Studio, Vertical Sidebar, Tab Groups, Split View, and `en` / `pt-BR` / `fr` / `ru`.
 - **Next:** turning on updates.
 
 ## Contributing

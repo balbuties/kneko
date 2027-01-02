@@ -392,6 +392,8 @@ pub struct ToolbarButtons {
     pub tab_search: bool,
     pub private_window: bool,
     pub shield: bool,
+    /// The blocker of companies that follow the person.
+    pub trackers: bool,
     pub star: bool,
     pub downloads: bool,
     pub sleep_indicator: bool,
@@ -410,6 +412,7 @@ impl Default for ToolbarButtons {
             tab_search: true,
             private_window: true,
             shield: true,
+            trackers: true,
             star: true,
             downloads: true,
             sleep_indicator: true,
@@ -1307,6 +1310,10 @@ impl Paths {
 
     pub fn userscripts_file(&self) -> PathBuf {
         self.config_dir.join(crate::userscripts::USERSCRIPTS_FILE)
+    }
+
+    pub fn trackers_file(&self) -> PathBuf {
+        self.config_dir.join(crate::trackers::TRACKERS_FILE)
     }
 
     pub fn notes_file(&self) -> PathBuf {

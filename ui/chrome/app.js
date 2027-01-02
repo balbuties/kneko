@@ -35,6 +35,7 @@
     notice: $("notice"),
     pwKey: $("pw-key"),
     shield: $("shield"),
+    trackers: $("trackers"),
     shieldCount: $("shield-count"),
     star: $("star"),
     tabSearch: $("tab-search"),
@@ -72,6 +73,7 @@
     passwordAutofill: els.pwKey,
     bookmark: els.star,
     shield: els.shield,
+    trackers: els.trackers,
     downloads: els.downloads,
     tabSearch: els.tabSearch,
   };
@@ -543,6 +545,7 @@
     var showPrivate = tb.privateWindow !== false;
     var showStatsBtn = tb.stats !== false;
     var showShieldBtn = tb.shield !== false;
+    var showTrackersBtn = tb.trackers !== false;
     var showStarBtn = tb.star !== false;
     var showDlBtn = tb.downloads !== false;
     var showSleepBtn = tb.sleepIndicator !== undefined ? !!tb.sleepIndicator : !!a.showMemoryIndicator;
@@ -598,9 +601,14 @@
       els.shield.classList.toggle("paused", !sh.active);
       var shCount = sh.active && sh.blocked > 0 ? String(sh.blocked > 99 ? "99+" : sh.blocked) : "";
       if (els.shieldCount.textContent !== shCount) els.shieldCount.textContent = shCount;
-      var label = sh.active ? MB.plural("chrome.blocker", sh.blocked) : MB.t("chrome.blockerPaused");
+      var label = !sh.active ? MB.t("chrome.blockerOff")
+        : state.newTab ? MB.t("chrome.blockerOn") : MB.plural("chrome.blocker", sh.blocked);
       if (setTip(els.shield, label)) els.shield.setAttribute("aria-label", label);
     }
+    els.trackers.hidden = !showTrackersBtn;
+    els.trackers.classList.toggle("paused", !state.trackers);
+    var trackersLabel = MB.t(state.trackers ? "chrome.trackersOn" : "chrome.trackersOff");
+    if (setTip(els.trackers, trackersLabel)) els.trackers.setAttribute("aria-label", trackersLabel);
 
     // Star (always visible unless hidden by toolbar customization; subtle/disabled on non-bookmarkable pages).
     els.star.hidden = !showStarBtn;
@@ -1772,6 +1780,7 @@
     "tab-search": "tabSearch",
     "home": "home",
     "shield": "shield",
+    "trackers": "trackers",
     "star": "star",
     "reader": "reader",
     "sleep-indicator": "sleepIndicator",

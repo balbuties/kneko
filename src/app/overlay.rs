@@ -38,6 +38,8 @@ const MARGIN: f64 = 8.0;
 const REOPEN_GUARD: Duration = Duration::from_millis(300);
 /// Ignore unsolicited blur closes right after a popover opens (WebView2 focus handoff race).
 const OPEN_GRACE: Duration = Duration::from_millis(320);
+/// How long a field that gets the focus doesn't open the saved logins after they closed.
+const LOGINS_REOPEN: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum PanelKind {
@@ -45,6 +47,7 @@ pub(super) enum PanelKind {
     Find,
     Bookmark,
     Shield,
+    Trackers,
     Downloads,
     TabSearch,
     HoverCard,
@@ -60,6 +63,9 @@ pub(super) struct OverlayState {
     pub panel: Option<PanelKind>,
     /// Where the panel goes (height comes from the page).
     anchor: Option<LogicalRect>,
+    /// The panel came by itself, beside a field that the person writes in: it takes no keyboard.
+    /// Some pages empty a field each time it gets the focus back.
+    pub quiet: bool,
     /// Horizontal offset (px from right edge) of the caret pointer for anchored popovers.
     caret_right: f64,
     last_height: f64,
@@ -104,6 +110,16 @@ impl OverlayState {
         Some(self.typed_at? + TYPING_BREAK)
     }
 
+    /// Whether the keyboard stays where it is while the panel is open.
+    pub fn leaves_keyboard(&self) -> bool {
+        self.quiet || matches!(self.panel, Some(PanelKind::Suggestions | PanelKind::HoverCard))
+    }
+
+    /// The saved logins just closed: the field that gets the focus back must not open them again.
+    pub fn logins_just_closed(&self) -> bool {
+        self.closed.is_some_and(|(kind, at)| kind == PanelKind::PasswordAutofill && at.elapsed() < LOGINS_REOPEN)
+    }
+
     fn should_ignore_close(&self, focus: bool, now: Instant) -> bool {
         !focus && self.opened_at.is_some_and(|t| now.saturating_duration_since(t) < OPEN_GRACE)
     }
@@ -120,12 +136,17 @@ pub(super) struct FindState {
 fn panel_width(panel: Panel) -> f64 {
     match panel {
         Panel::Bookmark => 320.0,
-        Panel::Shield => 340.0,
+        Panel::Shield | Panel::Trackers => 340.0,
         Panel::Downloads => 368.0,
         Panel::TabSearch => TAB_SEARCH_WIDTH,
         Panel::HoverCard => HOVER_CARD_WIDTH,
         Panel::PasswordAutofill => PASSWORD_POPUP_WIDTH,
     }
+}
+
+/// The host that settings for one website are kept under. Pages of the browser have none.
+fn website_host(url: &str) -> Option<String> {
+    is_web(url).then(|| AdBlocker::site_key(url)).flatten()
 }
 
 fn suggestion_row(page: &Suggestion) -> serde_json::Value {
@@ -169,13 +190,14 @@ impl Browser {
             }
         }
         self.overlay.first_list = None;
+        self.overlay.quiet = false;
         self.overlay.panel = Some(kind);
         self.overlay.anchor = Some(anchor);
         self.overlay.opened_at = Some(Instant::now());
         // The find bar stays for as long as the person reads: the top bar keeps its tooltips.
         self.quiet_tooltips(kind != PanelKind::Find);
-        if matches!(prev_kind, Some(PanelKind::Downloads | PanelKind::Shield | PanelKind::TabSearch | PanelKind::Bookmark))
-            || matches!(kind, PanelKind::Downloads | PanelKind::Shield | PanelKind::TabSearch | PanelKind::Bookmark)
+        if matches!(prev_kind, Some(PanelKind::Downloads | PanelKind::Shield | PanelKind::Trackers | PanelKind::TabSearch | PanelKind::Bookmark))
+            || matches!(kind, PanelKind::Downloads | PanelKind::Shield | PanelKind::Trackers | PanelKind::TabSearch | PanelKind::Bookmark)
         {
             self.chrome_dirty = true;
         }
@@ -220,8 +242,7 @@ impl Browser {
                 }
             }
         }
-        // Suggestions and hover cards never steal keyboard focus.
-        let focus = !matches!(kind, PanelKind::Suggestions | PanelKind::HoverCard);
+        let focus = !self.overlay.leaves_keyboard();
         let was_visible = self.views.overlay_visible();
         if !was_visible {
             self.overlay.opened_at = Some(Instant::now());
@@ -376,7 +397,7 @@ impl Browser {
                 self.overlay.tab_search_query.clear();
                 self.chrome_dirty = true;
             }
-            PanelKind::Downloads | PanelKind::Shield | PanelKind::Bookmark => {
+            PanelKind::Downloads | PanelKind::Shield | PanelKind::Trackers | PanelKind::Bookmark => {
                 self.chrome_dirty = true;
             }
             PanelKind::ContextMenu => platform::close_page_menu(),
@@ -485,6 +506,7 @@ impl Browser {
         let kind = match panel {
             Panel::Bookmark => PanelKind::Bookmark,
             Panel::Shield => PanelKind::Shield,
+            Panel::Trackers => PanelKind::Trackers,
             Panel::Downloads => PanelKind::Downloads,
             Panel::TabSearch => PanelKind::TabSearch,
             Panel::HoverCard => PanelKind::HoverCard,
@@ -586,8 +608,16 @@ impl Browser {
                     "bookmarked": bookmark.is_some(),
                 })
             }
+            PanelKind::Trackers => json!({
+                "panel": "trackers",
+                "appearance": appearance,
+                "host": website_host(&active.url).unwrap_or_default(),
+                "enabled": self.config.privacy.block_followers,
+                "here": self.blocks_followers_on(&active.url),
+                "names": self.followers_by_tab.get(&active.id),
+            }),
             PanelKind::Shield => {
-                let host = AdBlocker::site_key(&active.url).unwrap_or_default();
+                let host = website_host(&active.url).unwrap_or_default();
                 let p = &self.config.privacy;
                 let ex = if host.is_empty() {
                     crate::privacy::SiteException::default()
@@ -810,6 +840,30 @@ impl Browser {
     // Blocker shield & per-site privacy exceptions
     // ------------------------------------------------------------------
 
+    /// Whether companies that follow the person are blocked on this website, or on websites at all.
+    pub(super) fn blocks_followers_on(&self, url: &str) -> bool {
+        let p = &self.config.privacy;
+        p.block_followers && !website_host(url).is_some_and(|host| p.exception_for(&host).allow_followers)
+    }
+
+    /// The switches for every site.
+    pub(super) fn set_blocking(&mut self, ads: Option<bool>, trackers: Option<bool>) {
+        let mut next = self.config.clone();
+        if let Some(on) = ads {
+            next.adblock.enabled = on;
+            next.privacy.ad_blocker = on;
+        }
+        if let Some(on) = trackers {
+            next.privacy.block_followers = on;
+        }
+        self.apply_config(next);
+        if self.tabs.active().is_some_and(|t| is_web(&t.url)) {
+            self.reload();
+        }
+        self.chrome_dirty = true;
+        self.overlay.refresh_pending = true;
+    }
+
     pub(super) fn set_site_paused(&mut self, paused: bool) {
         let Some(id) = self.tabs.active_id() else { return };
         let Some(host) = self.tabs.get(id).and_then(|t| AdBlocker::site_key(&t.url)) else { return };
@@ -834,9 +888,10 @@ impl Browser {
         allow_fingerprinting: Option<bool>,
         allow_webgl: Option<bool>,
         allow_http: Option<bool>,
+        allow_followers: Option<bool>,
     ) {
         let Some(id) = self.tabs.active_id() else { return };
-        let Some((url, host)) = self.tabs.get(id).and_then(|t| AdBlocker::site_key(&t.url).map(|h| (t.url.clone(), h)))
+        let Some((url, host)) = self.tabs.get(id).and_then(|t| website_host(&t.url).map(|h| (t.url.clone(), h)))
         else {
             return;
         };
@@ -854,6 +909,9 @@ impl Browser {
         }
         if let Some(v) = allow_http {
             ex.allow_http = v;
+        }
+        if let Some(v) = allow_followers {
+            ex.allow_followers = v;
         }
         next.privacy.set_site_exception(&host, ex);
         self.apply_config(next);
@@ -880,7 +938,7 @@ impl Browser {
     }
 
     pub(super) fn reload_without_protections(&mut self) {
-        self.set_site_exception(Some(true), Some(true), Some(true), Some(true));
+        self.set_site_exception(Some(true), Some(true), Some(true), Some(true), Some(true));
         self.hide_overlay();
     }
 

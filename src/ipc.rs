@@ -582,6 +582,13 @@ pub enum IpcMessage {
     SetSitePaused {
         paused: bool,
     },
+    /// Popovers of the ad blocker and of the tracker blocker: the switch for every site.
+    SetBlocking {
+        #[serde(default)]
+        ads: Option<bool>,
+        #[serde(default)]
+        trackers: Option<bool>,
+    },
     /// Shield popover: per-site privacy exceptions for the active tab's host.
     SetSiteException {
         #[serde(default)]
@@ -592,6 +599,8 @@ pub enum IpcMessage {
         allow_webgl: Option<bool>,
         #[serde(default)]
         allow_http: Option<bool>,
+        #[serde(default)]
+        allow_followers: Option<bool>,
     },
     /// Shield popover: darken the active tab's site or leave it light.
     SetSiteDark {
@@ -685,6 +694,8 @@ pub enum IpcMessage {
         batch_id: String,
     },
     UpdateAdblockLists,
+    /// Settings: empty the list of trackers that the browser found by itself.
+    ForgetTrackers,
     OpenDefaultApps,
     CompleteOnboarding,
     /// Export bookmarks as standard Netscape HTML (saved into downloads folder).
@@ -871,6 +882,7 @@ pub enum SecretUse {
 pub enum Panel {
     Bookmark,
     Shield,
+    Trackers,
     Downloads,
     TabSearch,
     HoverCard,
@@ -1085,6 +1097,7 @@ pub fn is_allowed(cap: Capability, msg: &IpcMessage) -> bool {
                 | M::SaveBookmark { .. }
                 | M::RemoveBookmark { .. }
                 | M::SetSitePaused { .. }
+                | M::SetBlocking { .. }
                 | M::SetSiteException { .. }
                 | M::SetSiteDark { .. }
                 | M::ReloadWithoutProtections
@@ -1134,6 +1147,7 @@ pub fn is_allowed(cap: Capability, msg: &IpcMessage) -> bool {
                 | M::GetUserscripts
                 | M::SaveUserscripts { .. }
                 | M::UpdateAdblockLists
+                | M::ForgetTrackers
                 | M::OpenDefaultApps
                 | M::CheckForUpdates
                 | M::CheckUpdatesChannel { .. }
@@ -1423,6 +1437,8 @@ mod tests {
             r#"{"cmd":"dismissUpdate","version":"9.9.9"}"#,
             r#"{"cmd":"setSiteException","allowFingerprinting":true,"allowWebgl":true,"allowHttp":true}"#,
             r#"{"cmd":"setSiteDark","dark":false}"#,
+            r#"{"cmd":"setBlocking","ads":false}"#,
+            r#"{"cmd":"setBlocking","trackers":true}"#,
             r#"{"cmd":"deleteAllBookmarks","confirm":"DELETE"}"#,
             r#"{"cmd":"factoryReset","confirm":"RESET"}"#,
             r#"{"cmd":"detectBrowsers"}"#,
@@ -1491,6 +1507,7 @@ mod tests {
             r#"{"cmd":"getLatestImportBatch"}"#,
             r#"{"cmd":"undoImportBatch","batchId":"b1"}"#,
             r#"{"cmd":"updateAdblockLists"}"#,
+            r#"{"cmd":"forgetTrackers"}"#,
             r#"{"cmd":"openDefaultApps"}"#,
             r#"{"cmd":"completeOnboarding"}"#,
             r#"{"cmd":"getBookmarkFolders"}"#,
@@ -1513,6 +1530,7 @@ mod tests {
         assert!(authorize(Capability::History, r#"{"cmd":"createBookmarkFolder","name":"Work"}"#, None).is_err());
         assert!(authorize(Capability::Overlay, r#"{"cmd":"reloadWithoutProtections"}"#, None).is_ok());
         assert!(authorize(Capability::Settings, r#"{"cmd":"updateAdblockLists"}"#, None).is_ok());
+        assert!(authorize(Capability::Settings, r#"{"cmd":"forgetTrackers"}"#, None).is_ok());
     }
 
     #[test]

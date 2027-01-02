@@ -85,6 +85,7 @@ fn failure_hooks(told: Told, report: impl Fn(String) + 'static) -> TabHooks {
         window_requests: platform::WindowRequests::default(),
         block: Rc::new(|_, _, _| Some(false)),
         when_rules_ready: Rc::new(|answer| answer()),
+        trackers: kneko::trackers::TrackerGuard::new(Default::default(), Default::default(), || 0),
         filter_active: Rc::new(|_| false),
         privacy_policy: Rc::new(PrivacyRequestPolicy::default),
         text: Rc::new(str::to_string),

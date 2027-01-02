@@ -236,6 +236,7 @@ pub fn build_login_detector_script(token: &str) -> String {
   }}
 
   var formReported = false;
+  var listOpen = false;
   var lastFocusAt = 0;
   var lastSubmitSig = "";
   var lastSubmitAt = 0;
@@ -474,7 +475,23 @@ pub fn build_login_detector_script(token: &str) -> String {
     var origin = pageOrigin();
     if (!origin) return;
     lastFocusAt = now;
+    listOpen = true;
     emit("fieldFocused", origin, "");
+  }}, {{ capture: true, passive: true }});
+
+  // The saved logins leave the keyboard to the page, so the page says when they are in the way.
+  function fieldLeft() {{
+    if (!listOpen) return;
+    listOpen = false;
+    var origin = pageOrigin();
+    if (origin) emit("fieldLeft", origin, "");
+  }}
+  document.addEventListener("keydown", function (e) {{
+    if (e.isTrusted) fieldLeft();
+  }}, {{ capture: true, passive: true }});
+  document.addEventListener("focusout", function (e) {{
+    // Without the focus, the person went to the list itself or to another window.
+    if (e.isTrusted && document.hasFocus() && !isCredentialField(e.relatedTarget)) fieldLeft();
   }}, {{ capture: true, passive: true }});
 
   document.addEventListener("submit", function (e) {{
@@ -608,6 +625,7 @@ mod tests {
         assert!(script.contains("loginEvent"), "must emit loginEvent IPC command");
         assert!(script.contains("formDetected"), "must emit formDetected");
         assert!(script.contains("fieldFocused"), "must emit fieldFocused");
+        assert!(script.contains("fieldLeft"), "must say when the list of logins is in the way");
         assert!(script.contains("submitted"), "must emit submitted");
         assert!(script.contains(r#"type === "search""#), "must reject search inputs");
         assert!(script.contains(r#"[role="search"]"#), "must reject search landmarks");

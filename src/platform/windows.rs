@@ -2078,6 +2078,57 @@ unsafe fn get_response_header(headers: &ICoreWebView2HttpResponseHeaders, name: 
     (!val.is_empty()).then_some(val)
 }
 
+/// The website that a view shows, or nothing for other pages.
+fn shown_address(view: &ICoreWebView2) -> String {
+    let mut raw = PWSTR::null();
+    // SAFETY: live COM object, on the UI thread.
+    let address = unsafe { view.Source(&mut raw) }.map(|()| take_pwstr(raw)).unwrap_or_default();
+    let is_site = address.starts_with("http://") || address.starts_with("https://");
+    if is_site && !crate::protocol::is_internal(&address) { address } else { String::new() }
+}
+
+/// Whether the site behind this request recognises the person, on a request of `page` itself.
+///
+/// # Safety
+/// Live COM objects, on the UI thread.
+unsafe fn recognises_person(
+    page: &str,
+    request: &ICoreWebView2WebResourceRequest,
+    response: &ICoreWebView2WebResourceResponseView,
+) -> bool {
+    let sent = |name: &str| {
+        let (key, mut raw) = (HSTRING::from(name), PWSTR::null());
+        // SAFETY: see above; a header that is missing gives an error.
+        unsafe { request.Headers().and_then(|h| h.GetHeader(&key, &mut raw)) }.ok().map(|()| take_pwstr(raw))
+    };
+    // The last requests of the page before this one still arrive, and are not of this one.
+    if !sent("Referer").is_some_and(|from| crate::adblock::same_site(&from, page)) {
+        return false;
+    }
+    if sent("Cookie").is_some_and(|cookies| crate::trackers::sent_identifies(&cookies)) {
+        return true;
+    }
+    let set = || {
+        let mut more = BOOL::default();
+        // SAFETY: see above.
+        unsafe {
+            let all = response.Headers()?.GetHeaders(&HSTRING::from("Set-Cookie"))?;
+            all.HasCurrentHeader(&mut more)?;
+            while more.as_bool() {
+                let (mut name, mut value) = (PWSTR::null(), PWSTR::null());
+                all.GetCurrentHeader(&mut name, &mut value)?;
+                let _ = take_pwstr(name);
+                if crate::trackers::set_identifies(&take_pwstr(value)) {
+                    return Ok(true);
+                }
+                all.MoveNext(&mut more)?;
+            }
+        }
+        windows::core::Result::Ok(false)
+    };
+    set().unwrap_or(false)
+}
+
 /// Answer a request that the blocker stops without asking the network, and count it.
 fn refuse_request(
     env: &ICoreWebView2Environment,
@@ -2085,6 +2136,7 @@ fn refuse_request(
     signal: &Rc<dyn Fn(TabSignal)>,
     url: &str,
     kind: ResourceType,
+    follower: Option<String>,
 ) -> windows::core::Result<()> {
     // SAFETY: live COM objects on the UI thread.
     unsafe {
@@ -2092,7 +2144,8 @@ fn refuse_request(
         args.SetResponse(&response)?;
     }
     let domain = crate::navigation::host_of(url);
-    signal(TabSignal::Blocked { domain, is_tracker: classify_blocked_as_tracker(url, kind) });
+    let is_tracker = follower.is_some() || classify_blocked_as_tracker(url, kind);
+    signal(TabSignal::Blocked { domain, is_tracker, follower });
     Ok(())
 }
 
@@ -2107,6 +2160,8 @@ fn attach(
     let mut token = Default::default();
     let initial_url = view.url().ok().filter(|u| u.starts_with("http://") || u.starts_with("https://")).unwrap_or_default();
     let current_doc_url: Rc<RefCell<String>> = Rc::new(RefCell::new(initial_url));
+    // The page that is on screen: empty from the start of a load until its page is there.
+    let shown_page: Rc<RefCell<String>> = Rc::default();
 
     // SAFETY: all calls below are on live COM objects owned by this web view,
     // made on the UI thread that created it.
@@ -2128,6 +2183,7 @@ fn attach(
         }
         let block = Rc::clone(&hooks.block);
         let when_rules_ready = Rc::clone(&hooks.when_rules_ready);
+        let trackers = hooks.trackers.clone();
         let signal = Rc::clone(&hooks.signal);
         let privacy_policy = Rc::clone(&hooks.privacy_policy);
         let doc_url_req = Rc::clone(&current_doc_url);
@@ -2207,6 +2263,7 @@ fn attach(
                     signal(TabSignal::Blocked {
                         domain: crate::navigation::host_of(&uri),
                         is_tracker: true,
+                        follower: None,
                     });
                     return Ok(());
                 }
@@ -2219,8 +2276,11 @@ fn attach(
                     let src = if sender.Source(&mut raw).is_ok() { take_pwstr(raw) } else { String::new() };
                     if src.starts_with("http://") || src.starts_with("https://") { src } else { String::new() }
                 };
+                if let Some(name) = trackers.blocks(&uri, &page, kind) {
+                    return refuse_request(&env, &args, &signal, &uri, kind, Some(name));
+                }
                 match block(&uri, &page, kind) {
-                    Some(true) => refuse_request(&env, &args, &signal, &uri, kind)?,
+                    Some(true) => refuse_request(&env, &args, &signal, &uri, kind, None)?,
                     Some(false) => {}
                     None => {
                         // The rules are being read: the request waits for them, the interface doesn't.
@@ -2228,7 +2288,7 @@ fn attach(
                         let (env, signal, block) = (env.clone(), Rc::clone(&signal), Rc::clone(&block));
                         (when_rules_ready)(Box::new(move || {
                             if block(&uri, &page, kind) == Some(true)
-                                && let Err(e) = refuse_request(&env, &args, &signal, &uri, kind)
+                                && let Err(e) = refuse_request(&env, &args, &signal, &uri, kind, None)
                             {
                                 tracing::debug!("a request could not be blocked: {e}");
                             }
@@ -2291,6 +2351,7 @@ fn attach(
             )?;
             let recent_doc_urls_resp = Rc::clone(&recent_doc_urls);
             let recent_downloads_resp = Rc::clone(&recent_downloads);
+            let (trackers, shown) = (hooks.trackers.clone(), Rc::clone(&shown_page));
             if let Err(e) = w2.add_WebResourceResponseReceived(
                 &WebResourceResponseReceivedEventHandler::create(Box::new(move |_, args| {
                     let Some(args) = args else { return Ok(()) };
@@ -2305,6 +2366,12 @@ fn attach(
                         return Ok(());
                     }
                     let req_uri = take_pwstr(raw_uri);
+                    {
+                        let page = shown.borrow();
+                        if !page.is_empty() && trackers.wants(&req_uri, &page) && recognises_person(&page, &req, &resp) {
+                            trackers.recognised(&req_uri, &page);
+                        }
+                    }
                     let now = Instant::now();
                     let is_doc = {
                         let mut docs = recent_doc_urls_resp.borrow_mut();
@@ -2360,6 +2427,7 @@ fn attach(
         {
             let loads = Rc::clone(&loads);
             let doc_url_nav = Rc::clone(&current_doc_url);
+            let shown = Rc::clone(&shown_page);
             let signal = Rc::clone(&hooks.signal);
             webview.add_NavigationStarting(
                 &NavigationStartingEventHandler::create(Box::new(move |_, args| {
@@ -2373,6 +2441,7 @@ fn attach(
                             return args.SetCancel(true);
                         }
                         let is_web = uri.starts_with("http://") || uri.starts_with("https://");
+                        shown.borrow_mut().clear();
                         if is_web {
                             *doc_url_nav.borrow_mut() = uri.clone();
                         }
@@ -2392,8 +2461,9 @@ fn attach(
         {
             let loads = Rc::clone(&loads);
             let signal = Rc::clone(&hooks.signal);
+            let shown = Rc::clone(&shown_page);
             webview.add_ContentLoading(
-                &ContentLoadingEventHandler::create(Box::new(move |_, args| {
+                &ContentLoadingEventHandler::create(Box::new(move |sender, args| {
                     let Some(args) = args else { return Ok(()) };
                     let (mut nav_id, mut is_error) = (0u64, BOOL::default());
                     args.NavigationId(&mut nav_id)?;
@@ -2401,6 +2471,8 @@ fn attach(
                     if is_error.as_bool() {
                         loads.borrow_mut().error_page(nav_id);
                         signal(TabSignal::EngineErrorPage);
+                    } else if let Some(sender) = sender {
+                        *shown.borrow_mut() = shown_address(&sender);
                     }
                     Ok(())
                 })),
@@ -2412,11 +2484,16 @@ fn attach(
             let recent_downloads_nav = Rc::clone(&recent_downloads);
             let doc_url_done = Rc::clone(&current_doc_url);
             let security_warnings = hooks.security_warnings;
+            let shown = Rc::clone(&shown_page);
             webview.add_NavigationCompleted(
                 &NavigationCompletedEventHandler::create(Box::new(move |sender, args| {
                     let (Some(sender), Some(args)) = (sender, args) else { return Ok(()) };
                     let mut is_success = BOOL::default();
                     args.IsSuccess(&mut is_success)?;
+                    if is_success.as_bool() {
+                        // A jump inside the page brings no new content.
+                        *shown.borrow_mut() = shown_address(&sender);
+                    }
                     let mut nav_id = 0u64;
                     let _ = args.NavigationId(&mut nav_id);
                     let next = loads.borrow().next_after(nav_id);

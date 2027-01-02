@@ -171,6 +171,8 @@ struct ChromeState<'a> {
     /// Whether the tab shows a reading view; nothing where there is no page to read.
     reader: Option<bool>,
     shield: Option<ShieldInfo>,
+    /// Companies that follow the person are blocked here.
+    trackers: bool,
     downloads: DownloadsInfo,
     active_panel: Option<&'static str>,
     bookmarks_bar: Vec<BarItem<'a>>,
@@ -260,6 +262,7 @@ impl Browser {
         let active_panel = match self.overlay.panel {
             Some(super::overlay::PanelKind::Downloads) => Some("downloads"),
             Some(super::overlay::PanelKind::Shield) => Some("shield"),
+            Some(super::overlay::PanelKind::Trackers) => Some("trackers"),
             Some(super::overlay::PanelKind::TabSearch) => Some("tabSearch"),
             Some(super::overlay::PanelKind::Bookmark) => Some("bookmark"),
             Some(super::overlay::PanelKind::HoverCard) => Some("hoverCard"),
@@ -374,14 +377,16 @@ impl Browser {
                 Some(crate::protocol::InternalPage::Reader) => Some(true),
                 _ => (web && has_view).then_some(false),
             },
-            shield: (web && has_view && crate::platform::CONTENT_BLOCKING).then(|| ShieldInfo {
-                active: !self.adblock.is_inactive_on(url),
+            shield: crate::platform::CONTENT_BLOCKING.then(|| ShieldInfo {
+                // Without a website it shows the switch for all of them.
+                active: if web { !self.adblock.is_inactive_on(url) } else { self.config.adblock.enabled },
                 blocked: active.map_or(0, |t| t.blocked),
                 blocked_network: active.map_or(0, |t| {
                     self.blocked_network_by_tab.get(&t.id).copied().unwrap_or(t.blocked)
                 }),
                 blocked_cosmetic: active.map_or(0, |t| self.blocked_cosmetic_by_tab.get(&t.id).copied().unwrap_or(0)),
             }),
+            trackers: self.blocks_followers_on(if web { url } else { "" }),
             downloads,
             active_panel,
             bookmarks_bar: bar,

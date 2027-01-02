@@ -109,6 +109,12 @@ fn is_domain_name(host: &str) -> bool {
     last != b'-' && label_len <= 63 && !only_digits
 }
 
+/// The registrable domain of a lowercase host. IP addresses and names without a dot have none.
+pub fn registrable(host: &str) -> Option<&str> {
+    let host = host.strip_suffix('.').unwrap_or(host);
+    is_domain_name(host).then(|| split(host).1.map(|root| &host[root..])).flatten()
+}
+
 struct Resolver;
 
 impl ResolvesDomain for Resolver {

@@ -76,6 +76,7 @@ use crate::tabs::{
 };
 use crate::update_install;
 use crate::updater::{self, UpdateOutcome};
+use crate::trackers::{self, TrackerGuard, Trackers};
 use crate::userscripts::UserScriptStore;
 use crate::vault::{PasswordEntry, Vault};
 use crate::webview::{Layout, SidebarSide, TabPrivacyOptions, ViewError, ViewKind, Views};
@@ -88,6 +89,8 @@ use updates::Updates;
 /// How often to look at the battery where the system may not report changes.
 const POWER_CHECK_INTERVAL: Duration = Duration::from_secs(60);
 const SESSION_SAVE_DELAY: Duration = Duration::from_secs(3);
+/// Names in the shield.
+const MAX_FOLLOWERS_SHOWN: usize = 6;
 /// Minimum interval between batched local statistics flushes to SQLite.
 const STATS_FLUSH_INTERVAL: Duration = Duration::from_secs(15);
 /// How long a tab may take to report its scroll position before sleeping.
@@ -511,6 +514,9 @@ pub struct Browser {
     blocked_urls: HashMap<TabId, HashSet<String>>,
     /// Per-tab breakdown of network vs. cosmetic blocks for the Shield popover.
     blocked_network_by_tab: HashMap<TabId, u32>,
+    /// Trackers that the browser found by itself, and those stopped on the page of each tab.
+    trackers: Rc<RefCell<Trackers>>,
+    followers_by_tab: HashMap<TabId, Vec<String>>,
     blocked_cosmetic_by_tab: HashMap<TabId, u32>,
     bookmarks: Vec<Bookmark>,
     bookmark_folders: Vec<BookmarkFolder>,
@@ -927,6 +933,11 @@ impl Browser {
         } else {
             UserScriptStore::load_lazy(&paths.userscripts_file())
         };
+        let trackers = if is_private {
+            Trackers::default()
+        } else {
+            Trackers::load(&paths.trackers_file(), trackers::day_of(unix_now()))
+        };
         let pending_adblock_update = if !is_private && adblock::should_auto_update(&config.adblock, unix_now()) {
             Some(now + Duration::from_secs(updater::STARTUP_DELAY_SECS + 5))
         } else {
@@ -986,6 +997,8 @@ impl Browser {
             favicon_keys: HashMap::new(),
             blocked_urls: HashMap::new(),
             blocked_network_by_tab: HashMap::new(),
+            trackers: Rc::new(RefCell::new(trackers)),
+            followers_by_tab: HashMap::new(),
             blocked_cosmetic_by_tab: HashMap::new(),
             bookmarks: Vec::new(),
             bookmark_folders: Vec::new(),
@@ -1289,10 +1302,8 @@ impl Browser {
             return;
         }
         if self.views.overlay_visible()
-            && self
-                .overlay
-                .panel
-                .is_some_and(|p| !matches!(p, overlay::PanelKind::Suggestions | overlay::PanelKind::HoverCard))
+            && self.overlay.panel.is_some()
+            && !self.overlay.leaves_keyboard()
         {
             self.views.focus_overlay();
         } else if !platform::refocus(&self.views.window) {
@@ -1417,6 +1428,7 @@ impl Browser {
             window_requests: platform::WindowRequests::default(),
             block: Rc::new(move |url, page, kind| blocker.check_now(url, page, kind)),
             when_rules_ready: Rc::new(move |answer| rules.when_loaded(answer)),
+            trackers: TrackerGuard::new(Rc::clone(&self.trackers), Rc::clone(&self.shared_privacy), unix_now),
             filter_active: Rc::new(move |page| !filter.is_inactive_on(page)),
             privacy_policy: Rc::new(move || request_policy(&priv_ref.borrow())),
             text: self.views.text(),
@@ -1735,6 +1747,7 @@ impl Browser {
         self.pending_sleep.remove(&id);
         self.blocked_urls.remove(&id);
         self.blocked_network_by_tab.remove(&id);
+        self.followers_by_tab.remove(&id);
         self.blocked_cosmetic_by_tab.remove(&id);
         self.https_upgraded.remove(&id);
         self.login_addresses.remove(&id);
@@ -2598,7 +2611,14 @@ impl Browser {
                 }
                 self.chrome_dirty = true;
             }
-            TabSignal::Blocked { domain, is_tracker } => {
+            TabSignal::Blocked { domain, is_tracker, follower } => {
+                if let Some(name) = follower {
+                    self.adblock.record_blocked();
+                    let names = self.followers_by_tab.entry(id).or_default();
+                    if names.len() < MAX_FOLLOWERS_SHOWN && !names.contains(&name) {
+                        names.push(name);
+                    }
+                }
                 if let Some(t) = self.tabs.get_mut(id) {
                     t.blocked = t.blocked.saturating_add(1);
                 }
@@ -2606,7 +2626,7 @@ impl Browser {
                 self.stats.record_ad_blocked(domain.as_deref(), is_tracker);
                 if self.tabs.active_id() == Some(id) {
                     self.chrome_dirty = true;
-                    if self.overlay.panel == Some(overlay::PanelKind::Shield) {
+                    if matches!(self.overlay.panel, Some(overlay::PanelKind::Shield | overlay::PanelKind::Trackers)) {
                         self.overlay.refresh_pending = true;
                     }
                 }
@@ -2884,6 +2904,7 @@ impl Browser {
         }
         self.blocked_urls.remove(&tab);
         self.blocked_network_by_tab.remove(&tab);
+        self.followers_by_tab.remove(&tab);
         self.blocked_cosmetic_by_tab.remove(&tab);
     }
 
@@ -3414,9 +3435,16 @@ impl Browser {
                 }
             }
             IpcMessage::SetSitePaused { paused } => self.set_site_paused(paused),
+            IpcMessage::SetBlocking { ads, trackers } => self.set_blocking(ads, trackers),
             IpcMessage::SetSiteDark { dark } => self.set_site_dark(dark),
-            IpcMessage::SetSiteException { pause_adblock, allow_fingerprinting, allow_webgl, allow_http } => {
-                self.set_site_exception(pause_adblock, allow_fingerprinting, allow_webgl, allow_http);
+            IpcMessage::SetSiteException {
+                pause_adblock,
+                allow_fingerprinting,
+                allow_webgl,
+                allow_http,
+                allow_followers,
+            } => {
+                self.set_site_exception(pause_adblock, allow_fingerprinting, allow_webgl, allow_http, allow_followers);
             }
             IpcMessage::ReloadWithoutProtections => self.reload_without_protections(),
             IpcMessage::Shortcut { action, .. } => self.shortcut(action),
@@ -3505,6 +3533,13 @@ impl Browser {
             IpcMessage::UndoImportBatch { batch_id } => {
                 if let Some(id) = source_tab {
                     self.undo_import_batch(id, cap, &batch_id);
+                }
+            }
+            IpcMessage::ForgetTrackers => {
+                self.trackers.borrow_mut().forget();
+                self.save_trackers();
+                if let Some(id) = source_tab {
+                    self.send_page_state(id, cap);
                 }
             }
             IpcMessage::UpdateAdblockLists => {
@@ -4562,7 +4597,8 @@ impl Browser {
                 if matches!(
                     self.overlay.panel,
                     Some(overlay::PanelKind::PasswordPrompt | overlay::PanelKind::PasswordAutofill)
-                ) {
+                ) || self.overlay.logins_just_closed()
+                {
                     return;
                 }
                 let matches = self.vault_passwords_for_origin(&norm_origin);
@@ -4577,6 +4613,15 @@ impl Browser {
                     .map(|e| serde_json::json!({ "id": e.id, "username": e.username }))
                     .collect();
                 self.show_password_autofill(None, &host, &norm_origin, entries);
+                self.overlay.quiet = true;
+            }
+            "fieldLeft" => {
+                if self.overlay.panel == Some(overlay::PanelKind::PasswordAutofill)
+                    && self.overlay.quiet
+                    && self.tabs.active_id() == Some(tab_id)
+                {
+                    self.hide_overlay();
+                }
             }
             "submitted" => {
                 if !self.config.autofill.offer_save_passwords
@@ -5010,6 +5055,15 @@ impl Browser {
             Session::default()
         };
         self.save_file(self.paths.session_file(), &session);
+        self.save_trackers();
+    }
+
+    /// Together with the session, so that nothing wakes up for it alone.
+    fn save_trackers(&self) {
+        let changed = self.trackers.borrow_mut().take_dirty();
+        if changed && !self.is_private() && self.storage_policy.allows_config_write() {
+            self.save_file(self.paths.trackers_file(), &*self.trackers.borrow());
+        }
     }
 
     /// Save everything before the window closes. Safe to call twice. The
@@ -5107,13 +5161,14 @@ fn group_color_label(color: TabGroupColor) -> &'static str {
     }
 }
 
-const TOOLBAR_MENU_BUTTONS: [(&str, &str); 10] = [
+const TOOLBAR_MENU_BUTTONS: [(&str, &str); 11] = [
     ("downloads", "settings.appearance.btnDownloads"),
     ("privateWindow", "settings.appearance.btnPrivate"),
     ("stats", "settings.appearance.btnStats"),
     ("home", "settings.appearance.btnHome"),
     ("tabSearch", "settings.appearance.tabSearchBtn"),
     ("shield", "settings.appearance.btnShield"),
+    ("trackers", "settings.appearance.btnTrackers"),
     ("star", "settings.appearance.btnStar"),
     ("reader", "settings.appearance.btnReader"),
     ("sleepIndicator", "settings.appearance.btnSleep"),
@@ -5128,6 +5183,7 @@ fn toolbar_button_get(tb: &ToolbarButtons, key: &str) -> Option<bool> {
         "home" => Some(tb.home),
         "tabSearch" => Some(tb.tab_search),
         "shield" => Some(tb.shield),
+        "trackers" => Some(tb.trackers),
         "star" => Some(tb.star),
         "reader" => Some(tb.reader),
         "sleepIndicator" => Some(tb.sleep_indicator),
@@ -5144,6 +5200,7 @@ fn toolbar_button_mut<'a>(tb: &'a mut ToolbarButtons, key: &str) -> Option<&'a m
         "home" => Some(&mut tb.home),
         "tabSearch" => Some(&mut tb.tab_search),
         "shield" => Some(&mut tb.shield),
+        "trackers" => Some(&mut tb.trackers),
         "star" => Some(&mut tb.star),
         "reader" => Some(&mut tb.reader),
         "sleepIndicator" => Some(&mut tb.sleep_indicator),
@@ -5203,6 +5260,13 @@ fn build_autofill_script(origin: &str, username: &str, password: &str) -> String
     var st=getComputedStyle(el);
     return st.display!=='none'&&st.visibility!=='hidden';
   }}
+  // A page can empty a field that gets the focus, and it comes back when the list of logins closes.
+  function fill(el,val){{
+    setVal(el,val);
+    function again(){{setTimeout(function(){{if(!el.value)setVal(el,val);}},0);}}
+    el.addEventListener('focus',again);
+    setTimeout(function(){{el.removeEventListener('focus',again);}},1000);
+  }}
   function setVal(el,val){{
     if(!el)return;
     var proto=window.HTMLInputElement&&window.HTMLInputElement.prototype;
@@ -5227,8 +5291,8 @@ fn build_autofill_script(origin: &str, username: &str, password: &str) -> String
     }}
   }}
   if(!userEl)userEl=candidates[0]||null;
-  if(userEl&&U)setVal(userEl,U);
-  if(pw&&P)setVal(pw,P);
+  if(userEl&&U)fill(userEl,U);
+  if(pw&&P){{fill(pw,P);pw.focus({{preventScroll:true}});}}
 }})();"#
     )
 }
@@ -5525,6 +5589,7 @@ mod tests {
         let js = build_autofill_script("https://bank.example/login", "me", "pw");
         let guard = js.find(r#"if(location.origin!=="https://bank.example")return;"#).unwrap();
         assert!(guard < js.find("pw").unwrap(), "nothing happens before the check");
+        assert!(js.contains("addEventListener('focus',again)"), "a page that empties a field on focus loses nothing");
     }
 
     #[test]

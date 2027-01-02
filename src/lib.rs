@@ -39,6 +39,7 @@ pub mod startup;
 pub mod stats;
 pub mod storage;
 pub mod tabs;
+pub mod trackers;
 pub mod uninstaller;
 pub mod update_install;
 pub mod updater;

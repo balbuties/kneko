@@ -514,6 +514,13 @@ body::after {
   font-size: var(--text-md);
 }
 
+.switch-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .section-title + .switch-row {
   margin-top: 4px;
 }

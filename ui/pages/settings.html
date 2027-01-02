@@ -254,7 +254,7 @@
         <div class="group" data-title="settings.appearance.toolbarButtons" data-note="settings.appearance.toolbarButtonsHint">
           <div class="card">
             <div class="setting">
-              <div class="checks" id="toolbar-buttons" data-search="settings.appearance.btnBackForward settings.appearance.btnReload settings.appearance.btnHome settings.appearance.btnPrivate settings.appearance.btnShield settings.appearance.btnStar settings.appearance.btnDownloads settings.appearance.btnSleep settings.appearance.tabSearchBtn settings.appearance.energyIndicatorBtn settings.appearance.btnStats"></div>
+              <div class="checks" id="toolbar-buttons" data-search="settings.appearance.btnBackForward settings.appearance.btnReload settings.appearance.btnHome settings.appearance.btnPrivate settings.appearance.btnShield settings.appearance.btnTrackers settings.appearance.btnStar settings.appearance.btnDownloads settings.appearance.btnSleep settings.appearance.tabSearchBtn settings.appearance.energyIndicatorBtn settings.appearance.btnStats"></div>
             </div>
           </div>
         </div>
@@ -464,6 +464,16 @@
             <div class="setting stack" data-label="settings.adblock.allowedSites">
               <div class="hint" id="paused-sites-hint"></div>
               <ul class="site-list" id="paused-sites"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="group" data-title="settings.privacy.followersGroup">
+          <div class="card">
+            <label class="setting" data-switch="privacy.blockFollowers" data-label="settings.privacy.blockFollowers" data-hint="settings.privacy.blockFollowersHint"></label>
+            <div class="setting" data-label="settings.privacy.trackersFound">
+              <div class="hint" id="trackers-found"></div>
+              <button class="btn" id="forget-trackers" type="button" data-i18n="settings.privacy.trackersForget"></button>
             </div>
           </div>
         </div>

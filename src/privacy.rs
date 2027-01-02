@@ -41,6 +41,8 @@ pub struct SiteException {
     pub allow_http: bool,
     /// Not darkened in a dark theme.
     pub keep_light: bool,
+    /// The trackers that the browser found by itself may load.
+    pub allow_followers: bool,
 }
 
 impl SiteException {
@@ -51,6 +53,7 @@ impl SiteException {
             && !self.allow_webgl
             && !self.allow_http
             && !self.keep_light
+            && !self.allow_followers
     }
 }
 
@@ -75,6 +78,8 @@ pub struct PrivacySettings {
     pub global_privacy_control: bool,
     pub do_not_track: bool,
     pub block_third_party_cookies: bool,
+    /// Block the companies that were seen following the person (`trackers.rs`).
+    pub block_followers: bool,
     /// Windows: ask Microsoft's SmartScreen about the pages that are opened. No profile turns it
     /// on, because it tells another company about them, and private windows never use it.
     pub smart_screen: bool,
@@ -110,6 +115,7 @@ impl PrivacySettings {
             global_privacy_control: true,
             do_not_track: false,
             block_third_party_cookies: true,
+            block_followers: true,
             smart_screen: false,
             site_exceptions: BTreeMap::new(),
         }
@@ -134,6 +140,7 @@ impl PrivacySettings {
             global_privacy_control: true,
             do_not_track: true,
             block_third_party_cookies: true,
+            block_followers: true,
             smart_screen: false,
             site_exceptions: BTreeMap::new(),
         }
@@ -161,6 +168,7 @@ impl PrivacySettings {
             global_privacy_control: true,
             do_not_track: true,
             block_third_party_cookies: true,
+            block_followers: true,
             smart_screen: false,
             site_exceptions: BTreeMap::new(),
         }
@@ -212,6 +220,7 @@ impl PrivacySettings {
             && self.global_privacy_control == other.global_privacy_control
             && self.do_not_track == other.do_not_track
             && self.block_third_party_cookies == other.block_third_party_cookies
+            && self.block_followers == other.block_followers
     }
 
     /// Normalise and validate host lists, prune empty exceptions, synchronise
@@ -236,6 +245,7 @@ impl PrivacySettings {
             entry.allow_webgl |= ex.allow_webgl;
             entry.allow_http |= ex.allow_http;
             entry.keep_light |= ex.keep_light;
+            entry.allow_followers |= ex.allow_followers;
         }
 
         let raw_paused = std::mem::take(&mut self.paused_sites);
@@ -693,6 +703,7 @@ mod tests {
             global_privacy_control: false,
             do_not_track: false,
             block_third_party_cookies: false,
+            block_followers: false,
             smart_screen: false,
             site_exceptions: BTreeMap::new(),
         }

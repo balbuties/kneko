@@ -1010,11 +1010,42 @@ button.pill:hover {
   margin-left: -4px;
 }
 
-#shield.paused {
+/* The two blockers, beside the address bar: coloured while they work. */
+.guard {
+  position: relative;
+}
+
+.guard .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-btn.guard:not(.paused) {
+  color: var(--accent-text);
+}
+
+.icon-btn.guard.paused {
   color: var(--text-tertiary);
 }
 
-#shield:not(.paused) .shield-off {
+#shield:not(.paused) .shield-off,
+#trackers.paused .eye-off {
+  display: none;
+}
+
+.guard-count {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--bg-chrome);
+  color: var(--text-primary);
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.guard-count:empty {
   display: none;
 }
 
@@ -1178,6 +1209,7 @@ button.pill:hover {
 
 :root[data-layout="compact"] #nav-group { order: 1; }
 :root[data-layout="compact"] #omnibox { order: 2; flex: 0 1 34%; min-width: clamp(160px, 20vw, 320px); max-width: 480px; }
+:root[data-layout="compact"] .guard { order: 2; }
 :root[data-layout="compact"] #tabs { order: 3; min-width: 144px; }
 :root[data-layout="compact"] #new-tab { order: 4; }
 :root[data-layout="compact"] #tab-spacer { order: 5; }
@@ -1584,7 +1616,7 @@ button.pill:hover {
 }
 
 @media (max-width: 800px) {
-  :root[data-layout="compact"] :is(#forward, #tab-search, #shield, #split-swap, #downloads:not(.active)),
+  :root[data-layout="compact"] :is(#forward, #tab-search, .guard, #split-swap, #downloads:not(.active)),
   #energy-indicator,
   #sleep-indicator,
   #update-pill:not(.ready) {

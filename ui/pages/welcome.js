@@ -69,6 +69,7 @@
     "globalPrivacyControl",
     "doNotTrack",
     "blockThirdPartyCookies",
+    "blockFollowers",
   ];
 
   var STANDARD_PRIVACY = {
@@ -86,6 +87,7 @@
     globalPrivacyControl: true,
     doNotTrack: false,
     blockThirdPartyCookies: true,
+    blockFollowers: true,
   };
 
   var STRICT_PRIVACY = {
@@ -103,6 +105,7 @@
     globalPrivacyControl: true,
     doNotTrack: true,
     blockThirdPartyCookies: true,
+    blockFollowers: true,
   };
 
   function saveConfig() {

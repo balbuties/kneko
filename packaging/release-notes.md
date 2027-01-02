@@ -1,15 +1,23 @@
-# Kneko 1.0-b7.7 — Mochi (Open Sea)
+# Kneko 1.0-b7.8 — Mochi (Open Sea)
 
-**Kneko 1.0-b7.7** closes five security flaws. Please update.
+**Kneko 1.0-b7.8** blocks companies that follow you around the web, puts both blockers beside the address bar, and fixes saved logins that lost the user name.
 
-> **Channel:** **Open Sea** (`Pre-release`) · **Codename:** **Mochi** · **Technical SemVer:** `1.0.0-beta.7.7`.
+> **Channel:** **Open Sea** (`Pre-release`) · **Codename:** **Mochi** · **Technical SemVer:** `1.0.0-beta.7.8`.
 
 ---
 
 ## Highlights
 
 ### New in this version
-This version closes five security flaws. **Everyone should update:** press "Check for updates" under Customize. Versions up to 1.0-b7.4 don't have that button and need one last download by hand.
+Press "Check for updates" under Customize to get it. Versions up to 1.0-b7.4 don't have that button and need one last download by hand.
+
+- **Tracker blocker:** a company that recognizes you on three websites is blocked from then on. Kneko learns this from the sites you visit and keeps it on your computer, so a new profile starts with nothing blocked.
+- **Two buttons beside the address bar:** the shield is the ad blocker and the eye is the tracker blocker, on the New Tab page too. Coloured means on, grey means off. Click one to turn it off for the site you are on or for every site.
+- **Saved logins:** on some login pages the user name disappeared after you picked a saved login, and the site refused it. Kneko now makes sure that it stays.
+- **The list of saved logins** no longer takes the keyboard: you can go on typing, and it closes by itself.
+
+### From 1.0-b7.7
+This version closed five security flaws.
 
 - **Settings files from others:** site scripts in a settings file that you import arrive switched off, and Kneko tells you. Turn on only the ones you trust.
 - **Risky downloads:** files that Windows reads as soon as their folder is open, such as `.lnk`, `.scf` and `.url`, are saved with `.download` at the end of their name.
@@ -62,9 +70,9 @@ The shape of Siameselayan follows, bead for bead, a picture of a cat made of fus
 
 | File | Description |
 |------|-------------|
-| `kneko-v1.0.0-beta.7.7-windows-x64-setup.exe` | **Installer (recommended)** — per-user by default (no admin required), optional Default Browser registration. |
-| `kneko-v1.0.0-beta.7.7-windows-x64-portable.zip` | Portable archive — extract anywhere and run `kneko.exe`. |
-| `kneko-v1.0.0-beta.7.7-windows-x64.exe` | Standalone release executable. |
+| `kneko-v1.0.0-beta.7.8-windows-x64-setup.exe` | **Installer (recommended)** — per-user by default (no admin required), optional Default Browser registration. |
+| `kneko-v1.0.0-beta.7.8-windows-x64-portable.zip` | Portable archive — extract anywhere and run `kneko.exe`. |
+| `kneko-v1.0.0-beta.7.8-windows-x64.exe` | Standalone release executable. |
 
 `SHA256SUMS.txt` has the checksum of every file. Nothing has a commercial signature, so Windows SmartScreen or an antivirus may show a warning: **More info**, then **Run anyway** opens it.
 
@@ -73,34 +81,31 @@ The shape of Siameselayan follows, bead for bead, a picture of a cat made of fus
 **License:** MIT · **Repository:** https://github.com/balbuties/kneko
 
 <!-- pt-BR
-**Kneko 1.0-b7.7** corrige cinco falhas de segurança. Atualize, por favor.
+**Kneko 1.0-b7.8** bloqueia empresas que seguem você pela web, põe os dois bloqueadores ao lado da barra de endereço e corrige logins salvos que perdiam o nome de usuário.
 
+- **Bloqueador de rastreadores:** uma empresa que reconhece você em três sites passa a ser bloqueada em todos. O Kneko aprende isso no seu computador.
+- **Dois botões ao lado da barra de endereço:** o escudo bloqueia anúncios e o olho bloqueia rastreadores. Um clique mostra como desligar cada um, no site aberto ou em todos.
+- **Logins salvos:** em algumas páginas o nome de usuário sumia depois de você escolher um login salvo. Agora ele fica.
+- **A lista de logins salvos** não tira mais o teclado da página: continue digitando e ela se fecha.
 - **Arquivos de configurações de outras pessoas:** os scripts de sites que vêm neles chegam desligados. Ligue só os que você confia.
-- **Downloads arriscados:** arquivos que o Windows lê só de abrir a pasta, como `.lnk` e `.url`, recebem `.download` no fim do nome.
-- **Conexão segura até o fim:** um download seguro para quando o site o passa para uma conexão insegura.
-- **Mais privacidade:** outro site que envia um arquivo não vê mais o endereço completo da página em que você estava.
-- **Ícones dos sites** não conseguem mais fazer o navegador contatar aparelhos da sua rede.
-- **Siameselayan:** escolha-a em Personalizar, na Nova guia. Os olhos seguem o ponteiro, um clique na cabeça a faz miar e ronronar, e ela adormece quando você abre um favorito. "Sons da gata" desliga a voz.
 -->
 
 <!-- fr
-**Kneko 1.0-b7.7** corrige cinq failles de sécurité. Merci de faire la mise à jour.
+**Kneko 1.0-b7.8** bloque les entreprises qui vous suivent sur le web, place les deux bloqueurs à côté de la barre d’adresse et corrige les identifiants enregistrés qui perdaient le nom d’utilisateur.
 
+- **Bloqueur de traqueurs :** une entreprise qui vous reconnaît sur trois sites est ensuite bloquée partout. Kneko l’apprend sur votre ordinateur.
+- **Deux boutons à côté de la barre d’adresse :** le bouclier bloque les publicités et l’œil les traqueurs. Un clic permet de les désactiver pour le site ouvert ou « sur tous les sites ».
+- **Identifiants enregistrés :** sur certaines pages, le nom d’utilisateur disparaissait après le choix d’un identifiant enregistré. Il reste maintenant en place.
+- **La liste des identifiants** ne prend plus le clavier à la page : continuez à écrire, elle se ferme.
 - **Fichiers de paramètres d’autres personnes :** les scripts de sites qu’ils contiennent arrivent désactivés. N’activez que ceux auxquels vous faites confiance.
-- **Téléchargements à risque :** les fichiers que Windows lit dès l’ouverture du dossier, comme `.lnk` et `.url`, reçoivent `.download` à la fin de leur nom.
-- **Connexion sûre jusqu’au bout :** un téléchargement sécurisé s’arrête quand le site le fait passer par une connexion non sécurisée.
-- **Plus de confidentialité :** un autre site qui envoie un fichier ne voit plus l’adresse complète de la page où vous étiez.
-- **Les icônes des sites** ne peuvent plus amener le navigateur à contacter les appareils de votre réseau.
-- **Siameselayan :** choisissez-la dans Personnaliser, sur le Nouvel onglet. Ses yeux suivent le pointeur, un clic sur sa tête la fait miauler et ronronner, et elle s’endort quand vous ouvrez un favori. « Sons du chat » coupe sa voix.
 -->
 
 <!-- ru
-**Kneko 1.0-b7.7** закрывает пять уязвимостей. Пожалуйста, обновитесь.
+**Kneko 1.0-b7.8** блокирует компании, которые следят за вами в сети, выносит оба блокировщика рядом с адресной строкой и исправляет сохранённые пароли, при которых пропадало имя пользователя.
 
+- **Блокировщик трекеров:** компания, которая узнала вас на трёх сайтах, дальше блокируется везде. Kneko узнаёт это на вашем компьютере.
+- **Две кнопки рядом с адресной строкой:** щит блокирует рекламу, а глаз — трекеры. Щелчок по кнопке позволяет отключить защиту для открытого сайта или «на всех сайтах».
+- **Сохранённые логины:** на некоторых страницах имя пользователя пропадало после выбора сохранённого логина. Теперь оно остаётся.
+- **Список сохранённых логинов** больше не отбирает клавиатуру у страницы: продолжайте печатать, и он закроется сам.
 - **Чужие файлы настроек:** скрипты сайтов из них появляются выключенными. Включайте только те, которым доверяете.
-- **Опасные загрузки:** файлы, которые Windows читает сразу при открытии папки, например `.lnk` и `.url`, получают в конце имени `.download`.
-- **Защита до конца:** защищённая загрузка останавливается, если сайт переводит её на незащищённое соединение.
-- **Больше приватности:** другой сайт, отдающий файл, больше не видит полный адрес страницы, на которой вы были.
-- **Значки сайтов** больше не могут заставить браузер обратиться к устройствам вашей сети.
-- **Siameselayan:** выберите её в настройке новой вкладки. Её глаза следят за указателем, от щелчка по голове она мяукает и мурлычет, а когда вы открываете закладку, засыпает. «Звуки кошки» отключают голос.
 -->

@@ -2185,6 +2185,11 @@ impl AdBlocker {
         self.blocked_cosmetic.set(self.blocked_cosmetic.get().saturating_add(count));
     }
 
+    /// Count a request that was stopped without the rules.
+    pub fn record_blocked(&self) {
+        self.blocked_network.set(self.blocked_network.get().saturating_add(1));
+    }
+
     pub fn set_paused_sites(&self, hosts: &[String]) {
         *self.paused.borrow_mut() = hosts.iter().map(|h| h.trim_start_matches("www.").to_ascii_lowercase()).collect();
     }

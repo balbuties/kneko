@@ -237,6 +237,8 @@ pub enum TabSignal {
     Blocked {
         domain: Option<String>,
         is_tracker: bool,
+        /// The company, when the browser found this tracker by itself.
+        follower: Option<String>,
     },
     /// User right-clicked inside a website tab (rendered in the Kneko overlay).
     ContextMenu(WebContextMenuInfo),
@@ -335,6 +337,8 @@ pub struct TabHooks {
     /// Should this request be blocked? `(url, page_url, type)`. Counts it.
     pub block: BlockFn,
     pub when_rules_ready: WaitFn,
+    /// The trackers that the browser finds by itself (Windows).
+    pub trackers: crate::trackers::TrackerGuard,
     /// Should the content filter be active on this page URL?
     pub filter_active: Rc<dyn Fn(&str) -> bool>,
     /// Current live privacy request/permission policy.

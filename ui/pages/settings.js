@@ -23,6 +23,7 @@
     autostartBlocked: false,
     adblockSources: [],
     adblockRuleCount: 0,
+    trackers: [],
     wallpaperUrl: null,
     looks: [],
     latestImportBatch: null,
@@ -808,6 +809,7 @@
     privateWindow: "btnPrivate",
     stats: "btnStats",
     shield: "btnShield",
+    trackers: "btnTrackers",
     star: "btnStar",
     reader: "btnReader",
     sleepIndicator: "btnSleep",
@@ -1244,6 +1246,7 @@
     globalPrivacyControl: [true, true],
     doNotTrack: [false, true],
     blockThirdPartyCookies: [true, true],
+    blockFollowers: [true, true],
   };
 
   function syncPrivacyProfile() {
@@ -1350,6 +1353,13 @@
       $("update-adblock-lists").disabled = listStatus === "updating";
     }
 
+    function renderTrackers() {
+      var names = state.trackers || [];
+      setText($("trackers-found"), names.length ? names.join(", ") : MB.t("settings.privacy.trackersNone"));
+      $("forget-trackers").disabled = !names.length;
+    }
+    onClick("forget-trackers", function () { MB.send({ cmd: "forgetTrackers" }); });
+
     function renderAllowedSites() {
       var list = $("paused-sites");
       list.textContent = "";
@@ -1438,6 +1448,7 @@
         renderUrlHint();
         renderClearHint();
         renderLists();
+        renderTrackers();
         renderAllowedSites();
       },
     };
